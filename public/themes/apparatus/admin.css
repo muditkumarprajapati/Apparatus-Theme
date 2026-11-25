@@ -183,6 +183,7 @@ body.apparatus-admin-dark {
   background: var(--admin-canvas-bg) !important;
   min-height: 100vh !important;
   background-image: none !important;
+  z-index: auto !important;
 }
 
 body.fixed .content-wrapper,
@@ -195,6 +196,7 @@ body.fixed .content-wrapper,
   padding-bottom: 3rem !important;
   box-sizing: border-box !important;
   background-image: none !important;
+  z-index: auto !important;
 }
 
 @media (min-width: 768px) {
@@ -1249,6 +1251,27 @@ p.text-muted,
 
 .modal-header .close:hover {
   opacity: 1 !important;
+}
+
+.modal input.form-control,
+.modal select.form-control,
+.modal textarea.form-control,
+.modal select {
+  background: var(--admin-input-bg) !important;
+  border: 1px solid var(--admin-input-border) !important;
+  color: var(--admin-input-text) !important;
+  border-radius: 8px !important;
+  font-family: inherit !important;
+}
+
+.modal label {
+  color: var(--admin-text-secondary) !important;
+  font-weight: 600 !important;
+  font-size: 0.88rem !important;
+}
+
+.modal .btn {
+  border-radius: 8px !important;
 }
 
 .modal-header .modal-title {

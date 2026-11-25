@@ -5911,12 +5911,16 @@ php artisan view:clear</pre>
       const isRootAdmin = modal.querySelector('#edit-user-root-admin').checked;
       const reset2fa = modal.querySelector('#edit-user-reset-2fa').checked;
 
+      const csrfToken = getCsrfToken();
       const payload = {
+        _token: csrfToken,
         name_first: fname,
         name_last: lname,
         email: email,
         username: username,
         root_admin: isRootAdmin ? 1 : 0,
+        is_root_admin: isRootAdmin ? 1 : 0,
+        admin: isRootAdmin ? 1 : 0,
         reset_2fa: reset2fa ? 1 : 0
       };
       if (password && password.trim().length > 0) {
