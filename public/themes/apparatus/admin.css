@@ -1192,6 +1192,37 @@ p.text-muted,
   -webkit-backdrop-filter: blur(4px) !important;
 }
 
+.modal-backdrop {
+  z-index: 10040 !important;
+}
+
+.modal {
+  z-index: 10050 !important;
+}
+
+.modal.in,
+.modal.show {
+  display: block !important;
+  opacity: 1 !important;
+}
+
+.modal.in .modal-dialog,
+.modal.show .modal-dialog {
+  transform: translate(0, 0) !important;
+  -webkit-transform: translate(0, 0) !important;
+  opacity: 1 !important;
+}
+
+.modal-dialog {
+  z-index: 10051 !important;
+  margin: 4rem auto !important;
+}
+
+.select2-container--open,
+.select2-dropdown {
+  z-index: 10060 !important;
+}
+
 .modal-content,
 .apparatus-modal-box {
   background: var(--admin-modal-bg) !important;
@@ -1208,6 +1239,16 @@ p.text-muted,
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
+}
+
+.modal-header .close {
+  color: var(--admin-text-primary) !important;
+  opacity: 0.75 !important;
+  text-shadow: none !important;
+}
+
+.modal-header .close:hover {
+  opacity: 1 !important;
 }
 
 .modal-header .modal-title {

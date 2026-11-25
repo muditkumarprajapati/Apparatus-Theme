@@ -149,9 +149,26 @@ target_file = sys.argv[1]
 try:
     with open(target_file, "r") as fp:
         c = fp.read()
-    if "auth/register" not in c:
+    endpoints = [
+        "'\''register'\''",
+        "'\''auth/register'\''",
+        "'\''auth/mail/*'\''",
+        "'\''auth/referral/*'\''",
+        "'\''auth/promo/*'\''",
+        "'\''auth/user-points'\''",
+        "'\''auth/vps/*'\''",
+    ]
+    missing = [ep for ep in endpoints if ep not in c]
+    if missing:
         pattern = r"protected\s+\$except\s*=\s*\["
-        replacement = "protected $except = [\n        '\''register\'',\n        '\''auth/register\'',\n        '\''auth/mail/*\'',\n        '\''auth/referral/*\'',\n        '\''auth/promo/*\'',\n        '\''auth/user-points\'',\n        '\''auth/vps/*\'',"
+        add_str = "\n".join("        " + ep + "," for ep in missing)
+        replacement = "protected $except = [\n" + add_str
+        c = re.sub(pattern, replacement, c, count=1)
+        with open(target_file, "w") as fp:
+            fp.write(c)
+    elif "auth/vps/*" not in c:
+        pattern = r"protected\s+\$except\s*=\s*\["
+        replacement = "protected $except = [\n        '\''auth/vps/*'\'',"
         c = re.sub(pattern, replacement, c, count=1)
         with open(target_file, "w") as fp:
             fp.write(c)

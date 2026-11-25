@@ -1909,11 +1909,12 @@ class RegisterController extends Controller
                 ], 404);
             }
 
+            $userId = (int) $id;
             $updateData = [];
 
             if ($request->has('email') && !empty($request->input('email'))) {
                 $email = trim(strtolower($request->input('email')));
-                $exists = DB::table('users')->where('email', $email)->where('id', '!=', $id)->exists();
+                $exists = DB::table('users')->where('email', $email)->where('id', '!=', $userId)->exists();
                 if ($exists) {
                     return response()->json([
                         'success' => false,
@@ -1926,7 +1927,7 @@ class RegisterController extends Controller
 
             if ($request->has('username') && !empty($request->input('username'))) {
                 $username = trim($request->input('username'));
-                $exists = DB::table('users')->where('username', $username)->where('id', '!=', $id)->exists();
+                $exists = DB::table('users')->where('username', $username)->where('id', '!=', $userId)->exists();
                 if ($exists) {
                     return response()->json([
                         'success' => false,
@@ -1951,12 +1952,13 @@ class RegisterController extends Controller
                     $updateData['password'] = Hash::make($pwd);
                 }
             }
-            if ($request->has('root_admin')) {
-                $isRoot = (bool) $request->input('root_admin');
+            if ($request->has('root_admin') || $request->has('is_root_admin') || $request->has('admin')) {
+                $rawRoot = $request->input('root_admin', $request->input('is_root_admin', $request->input('admin')));
+                $isRoot = filter_var($rawRoot, FILTER_VALIDATE_BOOLEAN) || $rawRoot === 1 || $rawRoot === '1' || $rawRoot === true;
                 $updateData['root_admin'] = $isRoot ? 1 : 0;
                 $user->root_admin = $isRoot;
             }
-            if ($request->has('reset_2fa') && (bool) $request->input('reset_2fa')) {
+            if ($request->has('reset_2fa') && filter_var($request->input('reset_2fa'), FILTER_VALIDATE_BOOLEAN)) {
                 $updateData['2fa'] = 0;
                 if (Schema::hasColumn('users', 'totp_secret')) {
                     $updateData['totp_secret'] = null;
@@ -1969,7 +1971,13 @@ class RegisterController extends Controller
 
             $updateData['updated_at'] = now();
 
-            DB::table('users')->where('id', $id)->update($updateData);
+            // Direct SQL persistence
+            DB::table('users')->where('id', $userId)->update($updateData);
+
+            // Model persistence for cache and model events
+            try {
+                $user->forceFill($updateData)->save();
+            } catch (\Throwable $e) {}
 
             $this->recordAuditLog('Updated client account @' . $user->username, 'User #' . $user->id, 'ELEVATED', $request);
 

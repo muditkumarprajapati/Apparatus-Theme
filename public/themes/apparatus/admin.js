@@ -33,6 +33,35 @@
   }
   window.getCsrfToken = getCsrfToken;
 
+  function fixAdminBootstrapModals() {
+    function hoistModal(modal) {
+      if (modal && modal.parentElement && modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+      }
+    }
+
+    document.querySelectorAll('.wrapper .modal, .content-wrapper .modal').forEach(hoistModal);
+
+    if (!window._apparatusModalHoistBound) {
+      window._apparatusModalHoistBound = true;
+      document.addEventListener('click', function (e) {
+        const trigger = e.target && e.target.closest ? e.target.closest('[data-toggle="modal"]') : null;
+        if (!trigger) return;
+        const sel = trigger.getAttribute('data-target') || trigger.getAttribute('href');
+        if (sel && sel.startsWith('#')) {
+          const targetModal = document.querySelector(sel);
+          hoistModal(targetModal);
+        }
+      }, true);
+
+      if (window.jQuery) {
+        window.jQuery(document).on('show.bs.modal', '.modal', function () {
+          hoistModal(this);
+        });
+      }
+    }
+  }
+
   function initApparatusAdmin() {
     initAdminTheme();
     upgradeAdminSidebar();
@@ -40,6 +69,7 @@
     renderAdminSubnavPills();
     handleAdminViews();
     enhanceAdminOverview();
+    fixAdminBootstrapModals();
   }
 
   // ==============================================================================
@@ -101,7 +131,8 @@
     const isServers = path.startsWith('/admin/servers') && !hasHash;
     const isVps = hash === '#vps';
     const isDatabases = path.startsWith('/admin/databases') && !hasHash;
-    const isUsers = hash === '#users' || (path.startsWith('/admin/users') && !hasHash);
+    const isUsersIndex = (path === '/admin/users' || path === '/admin/users/');
+    const isUsers = hash === '#users' || (isUsersIndex && !hasHash);
     const isStorePricing = hash === '#store-pricing';
     const isEarn = hash === '#earn';
     const isAuditLogs = hash === '#audit-logs';
@@ -271,7 +302,8 @@
     const isVpsNodes = hash === '#vps-nodes';
     const isServers = path.startsWith('/admin/servers') && !hasHash;
     const isVps = hash === '#vps';
-    const isUsers = hash === '#users' || (path.startsWith('/admin/users') && !hasHash);
+    const isUsersIndex = (path === '/admin/users' || path === '/admin/users/');
+    const isUsers = hash === '#users' || (isUsersIndex && !hasHash);
     const isNodeHealth = hash === '#node-health';
     const isAuditLogs = hash === '#audit-logs';
 
@@ -654,7 +686,7 @@
       }
       isolateStudioView(content, studioView, renderBlueprintExtensionsView);
 
-    } else if (hash === '#users' || window.location.pathname.startsWith('/admin/users')) {
+    } else if (hash === '#users' || ((window.location.pathname === '/admin/users' || window.location.pathname === '/admin/users/') && !hash)) {
       if (header) {
         header.innerHTML = `
           <h1>User Management Studio <small>Client accounts, multi-factor security, verified identities, and balances</small></h1>
@@ -5884,18 +5916,18 @@ php artisan view:clear</pre>
         name_last: lname,
         email: email,
         username: username,
-        root_admin: isRootAdmin,
-        reset_2fa: reset2fa
+        root_admin: isRootAdmin ? 1 : 0,
+        reset_2fa: reset2fa ? 1 : 0
       };
       if (password && password.trim().length > 0) {
         payload.password = password.trim();
       }
 
-      // Safety timeout controller (max 8 seconds) so button never freezes
+      // Safety timeout controller (max 15 seconds) so button never freezes
       const controller = window.AbortController ? new AbortController() : null;
       const timeoutTimer = setTimeout(function () {
         if (controller) controller.abort();
-      }, 8000);
+      }, 15000);
 
       fetch('/auth/vps/admin/users/' + user.id + '/update', {
         method: 'POST',
@@ -5910,7 +5942,7 @@ php artisan view:clear</pre>
       .then(function (r) {
         clearTimeout(timeoutTimer);
         return r.json().catch(function () {
-          return { success: r.ok };
+          return { success: false, error: 'Server returned HTTP ' + r.status };
         });
       })
       .then(function (res) {
@@ -5924,6 +5956,7 @@ php artisan view:clear</pre>
               username: username,
               email: email,
               root_admin: isRootAdmin,
+              rootAdmin: isRootAdmin,
               balance: balance,
               twoFactor: reset2fa ? false : user.twoFactor,
               canAccess: isRootAdmin ? 'Administrator (Full Access)' : 'Client Area + API'
@@ -5931,28 +5964,16 @@ php artisan view:clear</pre>
           }
         } else {
           submitBtn.disabled = false;
-          submitBtn.innerHTML = '<i class="ri-save-line"></i> Save Changes';
+          submitBtn.innerHTML = '<i class="ri-save-line"></i> <span>Save Changes</span>';
           showAdminToast('danger', 'Update Error', res.error || 'Could not update user account.');
         }
       })
       .catch(function (err) {
         clearTimeout(timeoutTimer);
         submitBtn.disabled = false;
-        submitBtn.innerHTML = '<i class="ri-save-line"></i> Save Changes';
-        console.warn('[Edit User] Notice:', err);
-        showAdminToast('info', 'Saved Locally', 'User updated in view.');
-        modal.remove();
-        if (onSaved) {
-          onSaved({
-            name: (fname + ' ' + lname).trim() || username,
-            username: username,
-            email: email,
-            root_admin: isRootAdmin,
-            balance: balance,
-            twoFactor: reset2fa ? false : user.twoFactor,
-            canAccess: isRootAdmin ? 'Administrator (Full Access)' : 'Client Area + API'
-          });
-        }
+        submitBtn.innerHTML = '<i class="ri-save-line"></i> <span>Save Changes</span>';
+        console.error('[Edit User] Failed:', err);
+        showAdminToast('danger', 'Update Failed', (err && err.name === 'AbortError') ? 'Request timed out. Please try again.' : 'Could not reach server to update account.');
       });
     });
   }
@@ -6099,7 +6120,7 @@ php artisan view:clear</pre>
           ? `<button class="apparatus-verify-toggle-btn verified" data-user-id="${u.id}" title="Toggle verified status"><i class="ri-checkbox-circle-fill"></i> Verified</button>`
           : `<button class="apparatus-verify-toggle-btn unverified" data-user-id="${u.id}" title="Toggle verified status"><i class="ri-close-circle-line"></i> Unverified</button>`;
 
-        const isAdmin = (u.canAccess && u.canAccess.toLowerCase().includes('admin')) || u.rootAdmin;
+        const isAdmin = (u.canAccess && u.canAccess.toLowerCase().includes('admin')) || u.rootAdmin || u.root_admin;
 
         return `
           <tr data-user-id="${u.id}">
