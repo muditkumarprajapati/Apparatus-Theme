@@ -612,7 +612,6 @@
     const isServerRoute = (window.location.pathname || '').startsWith('/server/');
     if (isServerRoute) {
       document.body.classList.add('apparatus-page-server');
-      const statBlocks = document.querySelectorAll('div[class*="ServerConsoleContainer"] div[class*="StatBlock"], div[class*="StatBlock"], div[class*="StatBlock___StyledDiv"]');
       const statBlocks = document.querySelectorAll('div.bg-gray-700, div.bg-neutral-700, div[class*="StatBlock"], div[class*="ChartBlock"]');
       statBlocks.forEach(function (stat) {
         stat.style.setProperty('background', 'rgba(255, 255, 255, 0.04)', 'important');
@@ -625,66 +624,65 @@
         const titleEl = stat.querySelector('p');
         const titleText = (titleEl ? titleEl.textContent : '').toUpperCase();
         const iconWrapper = stat.querySelector('div:first-child');
-        if (iconWrapper && !iconWrapper.getAttribute('data-apparatus-tinted')) {
-          if (iconWrapper && iconWrapper !== stat && (iconWrapper.classList.contains('w-12') || iconWrapper.classList.contains('rounded') || iconWrapper.querySelector('svg'))) {
-            iconWrapper.setAttribute('data-apparatus-tinted', 'true');
-            iconWrapper.style.setProperty('border-radius', '12px', 'important');
-            iconWrapper.style.setProperty('backdrop-filter', 'blur(8px)', 'important');
-            iconWrapper.style.setProperty('-webkit-backdrop-filter', 'blur(8px)', 'important');
+        if (iconWrapper && iconWrapper !== stat && (iconWrapper.classList.contains('w-12') || iconWrapper.classList.contains('rounded') || iconWrapper.querySelector('svg'))) {
+          iconWrapper.setAttribute('data-apparatus-tinted', 'true');
+          iconWrapper.style.setProperty('border-radius', '12px', 'important');
+          iconWrapper.style.setProperty('backdrop-filter', 'blur(8px)', 'important');
+          iconWrapper.style.setProperty('-webkit-backdrop-filter', 'blur(8px)', 'important');
 
-            const svg = iconWrapper.querySelector('svg');
-            if (titleText.includes('ADDRESS')) {
-              iconWrapper.style.setProperty('background', 'rgba(56, 189, 248, 0.15)', 'important');
-              iconWrapper.style.setProperty('border', '1px solid rgba(56, 189, 248, 0.35)', 'important');
-              if (svg) {
-                svg.style.setProperty('color', '#38bdf8', 'important');
-                svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(56, 189, 248, 0.5))', 'important');
-              }
-            } else if (titleText.includes('UPTIME')) {
-              iconWrapper.style.setProperty('background', 'rgba(245, 158, 11, 0.15)', 'important');
-              iconWrapper.style.setProperty('border', '1px solid rgba(245, 158, 11, 0.35)', 'important');
-              if (svg) {
-                svg.style.setProperty('color', '#fbbf24', 'important');
-                svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(245, 158, 11, 0.5))', 'important');
-              }
-            } else if (titleText.includes('CPU')) {
-              iconWrapper.style.setProperty('background', 'rgba(244, 63, 94, 0.15)', 'important');
-              iconWrapper.style.setProperty('border', '1px solid rgba(244, 63, 94, 0.35)', 'important');
-              if (svg) {
-                svg.style.setProperty('color', '#f43f5e', 'important');
-                svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(244, 63, 94, 0.5))', 'important');
-              }
-            } else if (titleText.includes('MEMORY') || titleText.includes('RAM')) {
-              iconWrapper.style.setProperty('background', 'rgba(236, 72, 153, 0.15)', 'important');
-              iconWrapper.style.setProperty('border', '1px solid rgba(236, 72, 153, 0.35)', 'important');
-              if (svg) {
-                svg.style.setProperty('color', '#ec4899', 'important');
-                svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(236, 72, 153, 0.5))', 'important');
-              }
-            } else if (titleText.includes('DISK')) {
-              iconWrapper.style.setProperty('background', 'rgba(16, 185, 129, 0.15)', 'important');
-              iconWrapper.style.setProperty('border', '1px solid rgba(16, 185, 129, 0.35)', 'important');
-              if (svg) {
-                svg.style.setProperty('color', '#10b981', 'important');
-                svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(16, 185, 129, 0.5))', 'important');
-              }
-            } else if (titleText.includes('INBOUND')) {
-              iconWrapper.style.setProperty('background', 'rgba(99, 102, 241, 0.15)', 'important');
-              iconWrapper.style.setProperty('border', '1px solid rgba(99, 102, 241, 0.35)', 'important');
-              if (svg) {
-                svg.style.setProperty('color', '#818cf8', 'important');
-                svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(99, 102, 241, 0.5))', 'important');
-              }
-            } else if (titleText.includes('OUTBOUND')) {
-              iconWrapper.style.setProperty('background', 'rgba(168, 85, 247, 0.15)', 'important');
-              iconWrapper.style.setProperty('border', '1px solid rgba(168, 85, 247, 0.35)', 'important');
-              if (svg) {
-                svg.style.setProperty('color', '#c084fc', 'important');
-                svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(168, 85, 247, 0.5))', 'important');
-              }
+          const svg = iconWrapper.querySelector('svg');
+          if (titleText.includes('ADDRESS')) {
+            iconWrapper.style.setProperty('background', 'rgba(56, 189, 248, 0.15)', 'important');
+            iconWrapper.style.setProperty('border', '1px solid rgba(56, 189, 248, 0.35)', 'important');
+            if (svg) {
+              svg.style.setProperty('color', '#38bdf8', 'important');
+              svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(56, 189, 248, 0.5))', 'important');
+            }
+          } else if (titleText.includes('UPTIME')) {
+            iconWrapper.style.setProperty('background', 'rgba(245, 158, 11, 0.15)', 'important');
+            iconWrapper.style.setProperty('border', '1px solid rgba(245, 158, 11, 0.35)', 'important');
+            if (svg) {
+              svg.style.setProperty('color', '#fbbf24', 'important');
+              svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(245, 158, 11, 0.5))', 'important');
+            }
+          } else if (titleText.includes('CPU')) {
+            iconWrapper.style.setProperty('background', 'rgba(244, 63, 94, 0.15)', 'important');
+            iconWrapper.style.setProperty('border', '1px solid rgba(244, 63, 94, 0.35)', 'important');
+            if (svg) {
+              svg.style.setProperty('color', '#f43f5e', 'important');
+              svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(244, 63, 94, 0.5))', 'important');
+            }
+          } else if (titleText.includes('MEMORY') || titleText.includes('RAM')) {
+            iconWrapper.style.setProperty('background', 'rgba(236, 72, 153, 0.15)', 'important');
+            iconWrapper.style.setProperty('border', '1px solid rgba(236, 72, 153, 0.35)', 'important');
+            if (svg) {
+              svg.style.setProperty('color', '#ec4899', 'important');
+              svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(236, 72, 153, 0.5))', 'important');
+            }
+          } else if (titleText.includes('DISK')) {
+            iconWrapper.style.setProperty('background', 'rgba(16, 185, 129, 0.15)', 'important');
+            iconWrapper.style.setProperty('border', '1px solid rgba(16, 185, 129, 0.35)', 'important');
+            if (svg) {
+              svg.style.setProperty('color', '#10b981', 'important');
+              svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(16, 185, 129, 0.5))', 'important');
+            }
+          } else if (titleText.includes('INBOUND')) {
+            iconWrapper.style.setProperty('background', 'rgba(99, 102, 241, 0.15)', 'important');
+            iconWrapper.style.setProperty('border', '1px solid rgba(99, 102, 241, 0.35)', 'important');
+            if (svg) {
+              svg.style.setProperty('color', '#818cf8', 'important');
+              svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(99, 102, 241, 0.5))', 'important');
+            }
+          } else if (titleText.includes('OUTBOUND')) {
+            iconWrapper.style.setProperty('background', 'rgba(168, 85, 247, 0.15)', 'important');
+            iconWrapper.style.setProperty('border', '1px solid rgba(168, 85, 247, 0.35)', 'important');
+            if (svg) {
+              svg.style.setProperty('color', '#c084fc', 'important');
+              svg.style.setProperty('filter', 'drop-shadow(0 0 6px rgba(168, 85, 247, 0.5))', 'important');
             }
           }
-        });
+        }
+      });
 
       // Ensure 3-column side-by-side grid layout for CPU, Memory, Network graphs
       const chartParents = document.querySelectorAll('div[class*="ServerConsoleContainer"] div:has(> div[class*="ChartBlock"]), div[class*="ServerConsoleContainer"] div.md\\:grid-cols-3, div[class*="ServerConsoleContainer"] div[class*="md:grid-cols-3"], div[class*="ServerViewContainer"] div:has(> div[class*="ChartBlock"])');
@@ -1276,29 +1274,29 @@
         'X-Requested-With': 'XMLHttpRequest'
       }
     })
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
-        if (data && data.success) {
-          if (typeof data.points === 'number') {
-            localStorage.setItem('apparatus_coins', data.points.toString());
-            refreshAllCoinDisplays();
-          }
-          if (data.referral_code) {
-            localStorage.setItem('apparatus_user_referral_code', data.referral_code);
-          }
-          if (typeof data.referrals === 'number') {
-            localStorage.setItem('apparatus_my_referrals_count', data.referrals.toString());
-          }
-          if (data.claimed_code) {
-            localStorage.setItem('apparatus_referral_claimed', 'true');
-            localStorage.setItem('apparatus_claimed_referral_code', data.claimed_code);
-          }
-          if (Array.isArray(data.history) && data.history.length > 0) {
-            localStorage.setItem('apparatus_points_history', JSON.stringify(data.history));
-          }
+    .then(function (res) { return res.json(); })
+    .then(function (data) {
+      if (data && data.success) {
+        if (typeof data.points === 'number') {
+          localStorage.setItem('apparatus_coins', data.points.toString());
+          refreshAllCoinDisplays();
         }
-      })
-      .catch(function () { });
+        if (data.referral_code) {
+          localStorage.setItem('apparatus_user_referral_code', data.referral_code);
+        }
+        if (typeof data.referrals === 'number') {
+          localStorage.setItem('apparatus_my_referrals_count', data.referrals.toString());
+        }
+        if (data.claimed_code) {
+          localStorage.setItem('apparatus_referral_claimed', 'true');
+          localStorage.setItem('apparatus_claimed_referral_code', data.claimed_code);
+        }
+        if (Array.isArray(data.history) && data.history.length > 0) {
+          localStorage.setItem('apparatus_points_history', JSON.stringify(data.history));
+        }
+      }
+    })
+    .catch(function () { });
   }
 
   function creditReferralPointsToOwner(refCode, pts) {
@@ -1332,7 +1330,7 @@
     var deletedDefaults = [];
     try {
       deletedDefaults = (JSON.parse(localStorage.getItem('apparatus_deleted_default_codes') || '[]')).map(function (c) { return String(c).toUpperCase(); });
-    } catch (e) { }
+    } catch (e) {}
 
     try {
       const raw = localStorage.getItem('apparatus_promo_codes');
@@ -1348,7 +1346,7 @@
           });
         }
       }
-    } catch (e) { }
+    } catch (e) {}
 
     const defaultCodes = [
       { id: 'pc_jee25', code: 'JEE25', points: 100, maxUses: 25, usedCount: 0, active: true, createdAt: '2026-11-16T00:00:00Z', expiresAt: '2026-11-23T00:00:00Z' },
@@ -1365,7 +1363,7 @@
 
     try {
       localStorage.setItem('apparatus_promo_codes', JSON.stringify(list));
-    } catch (e) { }
+    } catch (e) {}
     return list;
   }
 
@@ -1381,7 +1379,7 @@
     var deleted = [];
     try {
       deleted = JSON.parse(localStorage.getItem('apparatus_deleted_default_codes') || '[]');
-    } catch (e) { }
+    } catch (e) {}
     if (!deleted.includes(code)) {
       deleted.push(code);
       localStorage.setItem('apparatus_deleted_default_codes', JSON.stringify(deleted));
@@ -3090,8 +3088,8 @@
       });
     }
 
-    communityUsers.sort(function (a, b) { return b.points - a.points; });
-    communityUsers.forEach(function (u, i) { u.rank = i + 1; });
+    communityUsers.sort(function(a, b) { return b.points - a.points; });
+    communityUsers.forEach(function(u, i) { u.rank = i + 1; });
 
     // Points & Reward History helper
     function getPointsHistory() {
@@ -3148,7 +3146,7 @@
         try {
           const redCodes = JSON.parse(localStorage.getItem('apparatus_redeemed_codes') || '[]');
           if (Array.isArray(redCodes) && redCodes.length > 0) {
-            redCodes.forEach(function (rc) {
+            redCodes.forEach(function(rc) {
               hist.push({
                 id: 'tx_coupon_' + rc,
                 title: 'Coupon Voucher Redeemed: ' + rc,
@@ -3161,7 +3159,7 @@
               });
             });
           }
-        } catch (e) { }
+        } catch (e) {}
 
         localStorage.setItem('apparatus_points_history', JSON.stringify(hist));
       }
@@ -3338,7 +3336,7 @@
               </tr>
             </thead>
             <tbody id="apparatus-leaderboard-tbody">
-              ${communityUsers.length > 0 ? communityUsers.map(function (u) { return buildLeaderboardRowHtml(u, myUName); }).join('') : '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: rgba(255,255,255,0.45);">Loading registered community users...</td></tr>'}
+              ${communityUsers.length > 0 ? communityUsers.map(function(u) { return buildLeaderboardRowHtml(u, myUName); }).join('') : '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: rgba(255,255,255,0.45);">Loading registered community users...</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -3372,8 +3370,8 @@
               </tr>
             </thead>
             <tbody id="apparatus-points-history-tbody">
-              ${pointsHistory.map(function (item) {
-      return `
+              ${pointsHistory.map(function(item) {
+                return `
                   <tr>
                     <td>
                       <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -3402,7 +3400,7 @@
                     </td>
                   </tr>
                 `;
-    }).join('')}
+              }).join('')}
             </tbody>
           </table>
         </div>
@@ -3411,14 +3409,14 @@
 
     // Fetch live real users from the Pterodactyl database (Excluding all admins/owners)
     fetch('/auth/leaderboard')
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
         if (data && data.success && Array.isArray(data.users)) {
-          const clientUsers = data.users.filter(function (u) {
+          const clientUsers = data.users.filter(function(u) {
             return !u.root_admin && (u.role || '').toLowerCase() !== 'owner' && (u.username || '').toLowerCase() !== 'mudit';
           });
 
-          let liveUsers = clientUsers.map(function (u) {
+          let liveUsers = clientUsers.map(function(u) {
             const isMe = (u.username || '').toLowerCase() === myUName;
             const pts = isMe ? currentCoins : (u.points || 100);
             return {
@@ -3432,7 +3430,7 @@
           });
 
           // Ensure current user is in the list if client
-          if (!user.root_admin && (user.username || '').toLowerCase() !== 'mudit' && !liveUsers.some(function (u) { return (u.username || '').toLowerCase() === myUName; })) {
+          if (!user.root_admin && (user.username || '').toLowerCase() !== 'mudit' && !liveUsers.some(function(u) { return (u.username || '').toLowerCase() === myUName; })) {
             liveUsers.push({
               username: user.username || 'client',
               name: (user.name_first ? (user.name_first + ' ' + (user.name_last || '')) : (user.username || 'Client Account')),
@@ -3443,20 +3441,20 @@
             });
           }
 
-          liveUsers.sort(function (a, b) { return b.points - a.points; });
-          liveUsers.forEach(function (u, i) { u.rank = i + 1; });
+          liveUsers.sort(function(a, b) { return b.points - a.points; });
+          liveUsers.forEach(function(u, i) { u.rank = i + 1; });
 
           const tbody = container.querySelector('#apparatus-leaderboard-tbody');
           if (tbody) {
             if (liveUsers.length === 0) {
               tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: rgba(255,255,255,0.45);">No client accounts registered yet.</td></tr>';
             } else {
-              tbody.innerHTML = liveUsers.map(function (u) { return buildLeaderboardRowHtml(u, myUName); }).join('');
+              tbody.innerHTML = liveUsers.map(function(u) { return buildLeaderboardRowHtml(u, myUName); }).join('');
             }
           }
         }
       })
-      .catch(function () { });
+      .catch(function() {});
 
     // 1. Copy referral code
     const copyBtn = container.querySelector('#apparatus-earn-copy-ref-btn');
@@ -3529,53 +3527,53 @@
             username: claimantUsername
           })
         })
-          .then(function (res) { return res.json(); })
-          .then(function (data) {
-            if (data && data.success) {
-              setUserPoints(data.claimant_points || (getUserPoints() + 20));
-              localStorage.setItem('apparatus_referral_claimed', 'true');
-              localStorage.setItem('apparatus_claimed_referral_code', val);
-
-              try {
-                const hist = getPointsHistory();
-                hist.unshift({
-                  id: 'tx_' + Date.now(),
-                  title: 'Referral Code Claimed: ' + val,
-                  category: 'Referral Claimed',
-                  desc: 'Applied community referral invite code',
-                  amount: '+20 Pts',
-                  icon: 'ri-user-shared-line',
-                  date: 'Today',
-                  status: 'Credited'
-                });
-                localStorage.setItem('apparatus_points_history', JSON.stringify(hist));
-              } catch (e) { }
-
-              const inviterText = data.owner_username ? '@' + data.owner_username : 'your inviter';
-              showToast('success', '20 Points Claimed!', '🎉 Referral code applied! +20 Points added to your account and +10 Points to ' + inviterText + '.');
-              renderEarnPage();
-            } else {
-              showToast('error', 'Claim Failed', (data && data.message) ? data.message : 'Could not claim referral code.');
-            }
-          })
-          .catch(function () {
-            // Offline fallback
-            const curPts = getUserPoints();
-            setUserPoints(curPts + 20);
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data && data.success) {
+            setUserPoints(data.claimant_points || (getUserPoints() + 20));
             localStorage.setItem('apparatus_referral_claimed', 'true');
             localStorage.setItem('apparatus_claimed_referral_code', val);
-            creditReferralPointsToOwner(val, 10);
-            showToast('success', '20 Points Claimed!', '🎉 Referral code applied! +20 Points added to your account and +10 Points to your inviter.');
+
+            try {
+              const hist = getPointsHistory();
+              hist.unshift({
+                id: 'tx_' + Date.now(),
+                title: 'Referral Code Claimed: ' + val,
+                category: 'Referral Claimed',
+                desc: 'Applied community referral invite code',
+                amount: '+20 Pts',
+                icon: 'ri-user-shared-line',
+                date: 'Today',
+                status: 'Credited'
+              });
+              localStorage.setItem('apparatus_points_history', JSON.stringify(hist));
+            } catch (e) {}
+
+            const inviterText = data.owner_username ? '@' + data.owner_username : 'your inviter';
+            showToast('success', '20 Points Claimed!', '🎉 Referral code applied! +20 Points added to your account and +10 Points to ' + inviterText + '.');
             renderEarnPage();
-          });
+          } else {
+            showToast('error', 'Claim Failed', (data && data.message) ? data.message : 'Could not claim referral code.');
+          }
+        })
+        .catch(function () {
+          // Offline fallback
+          const curPts = getUserPoints();
+          setUserPoints(curPts + 20);
+          localStorage.setItem('apparatus_referral_claimed', 'true');
+          localStorage.setItem('apparatus_claimed_referral_code', val);
+          creditReferralPointsToOwner(val, 10);
+          showToast('success', '20 Points Claimed!', '🎉 Referral code applied! +20 Points added to your account and +10 Points to your inviter.');
+          renderEarnPage();
+        });
       });
     }
 
     // 3. Redeem promo code form (Strict 1 Code Per 1 Person)
     function executePromoRedeem(e) {
       if (e) {
-        try { e.preventDefault(); } catch (err) { }
-        try { e.stopPropagation(); } catch (err) { }
+        try { e.preventDefault(); } catch (err) {}
+        try { e.stopPropagation(); } catch (err) {}
       }
 
       const promoInput = container.querySelector('#apparatus-earn-promo-input') || document.getElementById('apparatus-earn-promo-input');
@@ -3631,44 +3629,44 @@
           username: claimantUsername
         })
       })
-        .then(function (res) { return res.json(); })
-        .then(function (data) {
-          restoreBtn();
-          if (data && data.success) {
-            if (!redeemed.includes(val)) {
-              redeemed.push(val);
-              localStorage.setItem('apparatus_redeemed_codes', JSON.stringify(redeemed));
-            }
-            const addPts = data.added_points || 25;
-            const newPts = typeof data.points === 'number' ? data.points : (getUserPoints() + addPts);
-            setUserPoints(newPts);
-            if (promoInput) promoInput.value = '';
-
-            try {
-              const hist = getPointsHistory();
-              hist.unshift({
-                id: 'tx_' + Date.now(),
-                title: 'Coupon Redeemed: ' + val,
-                category: 'Coupons Redeemed',
-                desc: 'Promotional voucher points credited',
-                amount: '+' + addPts + ' Pts',
-                icon: 'ri-coupon-3-line',
-                date: 'Today',
-                status: 'Credited'
-              });
-              localStorage.setItem('apparatus_points_history', JSON.stringify(hist));
-            } catch (e) { }
-
-            showRedeemModal('success', 'Promo Code Redeemed!', '🎉 Successfully redeemed ' + val + '! +' + addPts + ' Points added to your balance.', addPts);
-            renderEarnPage();
-          } else {
-            showRedeemModal('error', 'Redemption Failed', (data && data.message) ? data.message : 'The promo code "' + val + '" is invalid or expired.');
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        restoreBtn();
+        if (data && data.success) {
+          if (!redeemed.includes(val)) {
+            redeemed.push(val);
+            localStorage.setItem('apparatus_redeemed_codes', JSON.stringify(redeemed));
           }
-        })
-        .catch(function (err) {
-          restoreBtn();
-          fallbackLocalRedeem(val);
-        });
+          const addPts = data.added_points || 25;
+          const newPts = typeof data.points === 'number' ? data.points : (getUserPoints() + addPts);
+          setUserPoints(newPts);
+          if (promoInput) promoInput.value = '';
+
+          try {
+            const hist = getPointsHistory();
+            hist.unshift({
+              id: 'tx_' + Date.now(),
+              title: 'Coupon Redeemed: ' + val,
+              category: 'Coupons Redeemed',
+              desc: 'Promotional voucher points credited',
+              amount: '+' + addPts + ' Pts',
+              icon: 'ri-coupon-3-line',
+              date: 'Today',
+              status: 'Credited'
+            });
+            localStorage.setItem('apparatus_points_history', JSON.stringify(hist));
+          } catch (e) {}
+
+          showRedeemModal('success', 'Promo Code Redeemed!', '🎉 Successfully redeemed ' + val + '! +' + addPts + ' Points added to your balance.', addPts);
+          renderEarnPage();
+        } else {
+          showRedeemModal('error', 'Redemption Failed', (data && data.message) ? data.message : 'The promo code "' + val + '" is invalid or expired.');
+        }
+      })
+      .catch(function(err) {
+        restoreBtn();
+        fallbackLocalRedeem(val);
+      });
     }
 
     function fallbackLocalRedeem(val) {
@@ -3731,7 +3729,7 @@
           status: 'Credited'
         });
         localStorage.setItem('apparatus_points_history', JSON.stringify(hist));
-      } catch (e) { }
+      } catch (e) {}
 
       const promoInput = document.getElementById('apparatus-earn-promo-input');
       if (promoInput) promoInput.value = '';
@@ -3750,7 +3748,7 @@
     }
     const promoInputEl = container.querySelector('#apparatus-earn-promo-input');
     if (promoInputEl) {
-      promoInputEl.addEventListener('keydown', function (e) {
+      promoInputEl.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
           executePromoRedeem(e);
         }
@@ -3759,7 +3757,7 @@
 
     if (!window.__apparatus_promo_click_bound) {
       window.__apparatus_promo_click_bound = true;
-      document.addEventListener('click', function (e) {
+      document.addEventListener('click', function(e) {
         const btn = e.target.closest('#apparatus-redeem-promo-submit-btn');
         if (btn) {
           executePromoRedeem(e);
@@ -6422,10 +6420,10 @@
     const isVerified = localStorage.getItem('apparatus_user_verified') === 'true';
     const memberYear = user.created_at ? new Date(user.created_at).getFullYear() : '2026';
 
-
-    section = document.createElement('div');
-    section.id = 'apparatus-user-profile-section';
-    section.className = 'apparatus-user-profile-section';
+    
+      section = document.createElement('div');
+      section.id = 'apparatus-user-profile-section';
+      section.className = 'apparatus-user-profile-section';
 
     section.innerHTML = `
       <div class="apparatus-card apparatus-user-profile-card">
@@ -6925,7 +6923,7 @@
       setTimeout(function () { observer.disconnect(); }, 10000);
     }
   })();
-  // ==============================================================================
+// ==============================================================================
   // Account Verification & Referral Activation System (Code Dispatch & Verification)
   // ==============================================================================
   function generate6CharVerificationCode() {
@@ -9213,20 +9211,20 @@
 })();
 
 
-// ==============================================================================
-// 12. CLOUD VPS PROXMOX CLIENT FLEET MANAGEMENT & SSH/CONSOLE
-// ==============================================================================
-let clientVpsLoadedOnce = false;
+  // ==============================================================================
+  // 12. CLOUD VPS PROXMOX CLIENT FLEET MANAGEMENT & SSH/CONSOLE
+  // ==============================================================================
+  let clientVpsLoadedOnce = false;
 
-function loadClientVpsFleet(forceRefresh) {
-  const pane = document.getElementById('apparatus-pane-vps');
-  if (!pane) return;
+  function loadClientVpsFleet(forceRefresh) {
+    const pane = document.getElementById('apparatus-pane-vps');
+    if (!pane) return;
 
-  if (!forceRefresh && clientVpsLoadedOnce && pane.querySelector('.apparatus-vps-grid')) {
-    return;
-  }
+    if (!forceRefresh && clientVpsLoadedOnce && pane.querySelector('.apparatus-vps-grid')) {
+      return;
+    }
 
-  pane.innerHTML = `
+    pane.innerHTML = `
       <div class="apparatus-vps-loading-state" style="padding: 3rem 1.5rem; text-align: center;">
         <div style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 14px; background: rgba(236,72,153,0.12); color: #ec4899; font-size: 1.8rem; margin-bottom: 1rem;">
           <i class="ri-server-line ri-spin"></i>
@@ -9236,46 +9234,46 @@ function loadClientVpsFleet(forceRefresh) {
       </div>
     `;
 
-  const user = window.PterodactylUser || {};
-  const email = user.email || '';
+    const user = window.PterodactylUser || {};
+    const email = user.email || '';
 
-  fetch('/auth/vps/list' + (email ? ('?email=' + encodeURIComponent(email)) : ''))
-    .then(function (r) { return r.json(); })
-    .then(function (res) {
-      clientVpsLoadedOnce = true;
-      let servers = [];
-      if (res.success && Array.isArray(res.servers)) {
-        servers = res.servers;
-      } else if (res.servers && Array.isArray(res.servers)) {
-        servers = res.servers;
-      }
+    fetch('/auth/vps/list' + (email ? ('?email=' + encodeURIComponent(email)) : ''))
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        clientVpsLoadedOnce = true;
+        let servers = [];
+        if (res.success && Array.isArray(res.servers)) {
+          servers = res.servers;
+        } else if (res.servers && Array.isArray(res.servers)) {
+          servers = res.servers;
+        }
 
-      if (servers.length > 0) {
-        try { localStorage.setItem('apparatus_client_vps_cache', JSON.stringify(servers)); } catch (e) { }
-      } else {
+        if (servers.length > 0) {
+          try { localStorage.setItem('apparatus_client_vps_cache', JSON.stringify(servers)); } catch (e) {}
+        } else {
+          try {
+            const cached = localStorage.getItem('apparatus_client_vps_cache');
+            if (cached) servers = JSON.parse(cached);
+          } catch (e) {}
+        }
+
+        renderClientVpsFleet(pane, servers, email);
+      })
+      .catch(function (err) {
+        console.warn('[Apparatus VPS] Query error:', err);
+        clientVpsLoadedOnce = true;
+        let servers = [];
         try {
           const cached = localStorage.getItem('apparatus_client_vps_cache');
           if (cached) servers = JSON.parse(cached);
-        } catch (e) { }
-      }
+        } catch (e) {}
+        renderClientVpsFleet(pane, servers, email);
+      });
+  }
 
-      renderClientVpsFleet(pane, servers, email);
-    })
-    .catch(function (err) {
-      console.warn('[Apparatus VPS] Query error:', err);
-      clientVpsLoadedOnce = true;
-      let servers = [];
-      try {
-        const cached = localStorage.getItem('apparatus_client_vps_cache');
-        if (cached) servers = JSON.parse(cached);
-      } catch (e) { }
-      renderClientVpsFleet(pane, servers, email);
-    });
-}
-
-function renderClientVpsFleet(container, servers, userEmail) {
-  if (!servers || servers.length === 0) {
-    container.innerHTML = `
+  function renderClientVpsFleet(container, servers, userEmail) {
+    if (!servers || servers.length === 0) {
+      container.innerHTML = `
         <div class="apparatus-vps-empty">
           <div class="apparatus-vps-empty-icon">
             <i class="ri-server-line"></i>
@@ -9295,16 +9293,16 @@ function renderClientVpsFleet(container, servers, userEmail) {
           </div>
         </div>
       `;
-    const refBtn = container.querySelector('#apparatus-btn-refresh-client-vps');
-    if (refBtn) {
-      refBtn.addEventListener('click', function () {
-        loadClientVpsFleet(true);
-      });
+      const refBtn = container.querySelector('#apparatus-btn-refresh-client-vps');
+      if (refBtn) {
+        refBtn.addEventListener('click', function () {
+          loadClientVpsFleet(true);
+        });
+      }
+      return;
     }
-    return;
-  }
 
-  container.innerHTML = `
+    container.innerHTML = `
       <div class="apparatus-vps-fleet-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
         <div style="display: flex; align-items: center; gap: 0.65rem;">
           <span style="font-size: 1.05rem; font-weight: 700; color: #fff;">Your Virtual Machines</span>
@@ -9326,33 +9324,373 @@ function renderClientVpsFleet(container, servers, userEmail) {
       </div>
     `;
 
-  wireClientVpsEvents(container, servers);
-}
+    wireClientVpsEvents(container, servers);
+  }
 
-function renderClientVpsCards(servers) {
-  return servers.map(function (s) {
-    const isOnline = (s.status || '').toLowerCase() === 'running';
-    const isSuspended = Boolean(s.is_suspended);
-    const statusColor = isSuspended ? '#f59e0b' : (isOnline ? '#34d399' : '#ef4444');
-    const statusText = isSuspended ? 'SUSPENDED' : (isOnline ? 'ONLINE' : 'STOPPED');
+  function renderClientVpsCards(servers) {
+    return servers.map(function (s) {
+      const isOnline = (s.status || '').toLowerCase() === 'running';
+      const isSuspended = Boolean(s.is_suspended);
+      const statusColor = isSuspended ? '#f59e0b' : (isOnline ? '#34d399' : '#ef4444');
+      const statusText = isSuspended ? 'SUSPENDED' : (isOnline ? 'ONLINE' : 'STOPPED');
 
-    const ip = s.ip || 'DHCP Pending';
-    const node = s.node || s.pve_node || 'pve';
-    const type = (s.type || 'qemu').toUpperCase();
-    const cores = s.cores || s.cpus || 2;
-    const memMb = s.memory || s.ram || (s.mem_usage ? Math.round(s.mem_usage / (1024 * 1024)) : 2048);
-    const memGb = (memMb >= 1024) ? (memMb / 1024).toFixed(0) + ' GB' : memMb + ' MB';
-    const diskGb = s.disk || s.disk_gb || 20;
+      const ip = s.ip || 'DHCP Pending';
+      const node = s.node || s.pve_node || 'pve';
+      const type = (s.type || 'qemu').toUpperCase();
+      const cores = s.cores || s.cpus || 2;
+      const memMb = s.memory || s.ram || (s.mem_usage ? Math.round(s.mem_usage / (1024*1024)) : 2048);
+      const memGb = (memMb >= 1024) ? (memMb / 1024).toFixed(0) + ' GB' : memMb + ' MB';
+      const diskGb = s.disk || s.disk_gb || 20;
 
-    // OS detection
-    const osLower = ((s.os || s.template || s.name || '') + '').toLowerCase();
-    let osIcon = '<i class="ri-ubuntu-fill" style="color: #e95420;"></i>';
-    if (osLower.includes('debian')) {
-      osIcon = '<i class="ri-terminal-window-line" style="color: #d70a53;"></i>';
-    } else if (osLower.includes('centos') || osLower.includes('rocky') || osLower.includes('alma')) {
-...[truncated for diff preview]
-  const ip = s.ip || 'DHCP Pending';
-  const node = s.node || s.pve_node || 'pve';
-  const type = (s.type || 'qemu').toUpperCase();
-  const cores = s.cores || s.cpus || 2;
-...[truncated for diff preview]
+      // OS detection
+      const osLower = ((s.os || s.template || s.name || '') + '').toLowerCase();
+      let osIcon = '<i class="ri-ubuntu-fill" style="color: #e95420;"></i>';
+      if (osLower.includes('debian')) {
+        osIcon = '<i class="ri-terminal-window-line" style="color: #d70a53;"></i>';
+      } else if (osLower.includes('centos') || osLower.includes('rocky') || osLower.includes('alma')) {
+        osIcon = '<i class="ri-terminal-box-line" style="color: #22c55e;"></i>';
+      } else if (osLower.includes('win')) {
+        osIcon = '<i class="ri-windows-fill" style="color: #0078d4;"></i>';
+      } else if (osLower.includes('arch')) {
+        osIcon = '<i class="ri-code-s-slash-line" style="color: #1793d1;"></i>';
+      }
+
+      return `
+        <div class="apparatus-vps-card" data-vps-id="${s.id}" data-search="${(s.name || '')} ${(s.vmid || '')} ${ip}">
+          <div class="apparatus-vps-card-header">
+            <div class="apparatus-vps-card-identity">
+              <div class="apparatus-vps-os-badge">
+                ${osIcon}
+              </div>
+              <div class="apparatus-vps-title-wrap">
+                <h3 class="apparatus-vps-name">${s.name || 'Cloud VPS'}</h3>
+                <div class="apparatus-vps-submeta">
+                  <span class="apparatus-vps-vmid">VMID #${s.vmid || s.id}</span>
+                  <span class="apparatus-vps-sep">&bull;</span>
+                  <span class="apparatus-vps-node">${node} (${type})</span>
+                </div>
+              </div>
+            </div>
+            <div class="apparatus-vps-status-pill" style="border-color: ${statusColor}; color: ${statusColor};">
+              <span class="apparatus-vps-pulse-dot" style="background: ${statusColor}; ${isOnline ? 'box-shadow: 0 0 10px ' + statusColor + ';' : ''}"></span>
+              ${statusText}
+            </div>
+          </div>
+
+          <div class="apparatus-vps-card-body">
+            <!-- IP Box -->
+            <div class="apparatus-vps-ip-row">
+              <span class="apparatus-vps-ip-label"><i class="ri-global-line"></i> Primary IP:</span>
+              <div class="apparatus-vps-ip-copy-group">
+                <code class="apparatus-vps-ip-code">${ip}</code>
+                ${ip !== 'DHCP Pending' ? `
+                  <button type="button" class="apparatus-btn-icon-xs apparatus-copy-vps-ip" data-ip="${ip}" title="Copy IP">
+                    <i class="ri-file-copy-line"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Resource Specs -->
+            <div class="apparatus-vps-specs-grid">
+              <div class="apparatus-vps-spec-item" title="vCPU Cores">
+                <i class="ri-cpu-line" style="color: #ec4899;"></i>
+                <span>${cores} vCPU</span>
+              </div>
+              <div class="apparatus-vps-spec-item" title="RAM Allocation">
+                <i class="ri-ram-line" style="color: #8b5cf6;"></i>
+                <span>${memGb} RAM</span>
+              </div>
+              <div class="apparatus-vps-spec-item" title="Storage Allocation">
+                <i class="ri-hard-drive-2-line" style="color: #34d399;"></i>
+                <span>${diskGb} GB NVMe</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card Actions Footer -->
+          <div class="apparatus-vps-card-footer">
+            <div class="apparatus-vps-power-btns">
+              ${isOnline ? `
+                <button type="button" class="apparatus-vps-btn-power" data-vps-id="${s.id}" data-action="restart" title="Reboot Virtual Machine" style="color: #38bdf8; background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.25);">
+                  <i class="ri-restart-line"></i> Restart
+                </button>
+                <button type="button" class="apparatus-vps-btn-power" data-vps-id="${s.id}" data-action="stop" title="Graceful Shutdown" style="color: #f59e0b; background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.25);">
+                  <i class="ri-shut-down-line"></i> Stop
+                </button>
+              ` : `
+                <button type="button" class="apparatus-vps-btn-power" data-vps-id="${s.id}" data-action="start" title="Start Virtual Machine" style="color: #34d399; background: rgba(52,211,153,0.12); border-color: rgba(52,211,153,0.25);">
+                  <i class="ri-play-line"></i> Start
+                </button>
+              `}
+            </div>
+
+            <div class="apparatus-vps-tool-btns">
+              <button type="button" class="apparatus-btn apparatus-btn-glass apparatus-vps-btn-ssh" data-vps-id="${s.id}" title="SSH Credentials &amp; Quick Connect">
+                <i class="ri-key-2-line" style="color: #34d399;"></i> SSH
+              </button>
+              <button type="button" class="apparatus-btn apparatus-btn-glass apparatus-vps-btn-console" data-vps-id="${s.id}" title="Web Console Terminal">
+                <i class="ri-terminal-line" style="color: #a855f7;"></i> Console
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function wireClientVpsEvents(container, servers) {
+    // 1. Refresh fleet
+    const refBtn = container.querySelector('#apparatus-btn-refresh-client-vps');
+    if (refBtn) {
+      refBtn.addEventListener('click', function () {
+        refBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i>';
+        loadClientVpsFleet(true);
+      });
+    }
+
+    // 2. Search filter
+    const searchInput = container.querySelector('#apparatus-vps-search-input');
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        const q = this.value.trim().toLowerCase();
+        container.querySelectorAll('.apparatus-vps-card[data-search]').forEach(function (card) {
+          const hay = card.getAttribute('data-search').toLowerCase();
+          card.style.display = hay.includes(q) ? '' : 'none';
+        });
+      });
+    }
+
+    // 3. Copy IP
+    container.querySelectorAll('.apparatus-copy-vps-ip').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const ip = this.getAttribute('data-ip');
+        if (navigator.clipboard) navigator.clipboard.writeText(ip);
+        showToast('info', 'IP Copied', 'IP address ' + ip + ' copied to clipboard.');
+      });
+    });
+
+    // 4. Power actions
+    container.querySelectorAll('.apparatus-vps-btn-power').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const id = this.getAttribute('data-vps-id');
+        const action = this.getAttribute('data-action');
+        const origHtml = this.innerHTML;
+        this.disabled = true;
+        this.innerHTML = '<i class="ri-loader-4-line ri-spin"></i>';
+
+        fetch('/auth/vps/' + id + '/power', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': getCsrfToken()
+          },
+          body: JSON.stringify({ action: action })
+        }).then(function (r) { return r.json(); }).then(function (res) {
+          if (res.success || res.ok) {
+            showToast('success', 'Power Signal Dispatched', 'Server received ' + action.toUpperCase() + ' instruction.');
+            setTimeout(function () { loadClientVpsFleet(true); }, 2500);
+          } else {
+            showToast('error', 'Power Command Failed', res.error || 'Failed to dispatch power instruction.');
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+          }
+        }).catch(function (err) {
+          showToast('error', 'Network Error', 'Could not dispatch power command.');
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        });
+      });
+    });
+
+    // 5. SSH Modal
+    container.querySelectorAll('.apparatus-vps-btn-ssh').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const id = this.getAttribute('data-vps-id');
+        const s = servers.find(function (x) { return String(x.id) === String(id); }) || { id: id };
+        openClientVpsSshModal(s);
+      });
+    });
+
+    // 6. Web Console Modal
+    container.querySelectorAll('.apparatus-vps-btn-console').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const id = this.getAttribute('data-vps-id');
+        const s = servers.find(function (x) { return String(x.id) === String(id); }) || { id: id };
+        openClientVpsConsoleModal(s);
+      });
+    });
+  }
+
+  function openClientVpsSshModal(server) {
+    const existing = document.getElementById('apparatus-client-ssh-modal');
+    if (existing) existing.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'apparatus-client-ssh-modal';
+    modal.className = 'apparatus-modal-overlay';
+    modal.style.cssText = 'position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 1.5rem;';
+
+    const ip = server.ip || '127.0.0.1';
+    const port = server.ssh_port || 22;
+    const user = server.ssh_user || 'root';
+    const name = server.name || 'Cloud VPS';
+    const vmid = server.vmid || server.id;
+
+    modal.innerHTML = `
+      <div style="background: #0f0b18; border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; width: 100%; max-width: 580px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+        <div style="padding: 1.25rem 1.5rem; background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(52, 211, 153, 0.15); color: #34d399; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+              <i class="ri-key-2-line"></i>
+            </div>
+            <div>
+              <h4 style="margin: 0; color: #fff; font-weight: 700; font-size: 1.05rem;">SSH Access &bull; ${name}</h4>
+              <span style="color: #64748b; font-size: 0.8rem;">VMID #${vmid} &bull; Proxmox KVM Node</span>
+            </div>
+          </div>
+          <button type="button" id="btn-close-client-vps-ssh" style="background: transparent; border: none; color: #94a3b8; font-size: 1.3rem; cursor: pointer;">
+            <i class="ri-close-line"></i>
+          </button>
+        </div>
+        <div style="padding: 1.5rem;">
+          <div style="margin-bottom: 1.25rem;">
+            <label style="color: #94a3b8; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; margin-bottom: 0.4rem; display: block;">Terminal Quick Connect</label>
+            <div style="display: flex; gap: 0.5rem;">
+              <input type="text" id="client-ssh-cmd-input" readonly value="ssh ${user}@${ip}${port != 22 ? ' -p ' + port : ''}" style="flex: 1; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: #38bdf8; font-family: monospace; font-size: 0.92rem; padding: 0.6rem 0.85rem;" />
+              <button type="button" id="btn-copy-client-ssh-cmd" class="apparatus-btn apparatus-btn-primary" style="padding: 0 1.25rem; display: flex; align-items: center; gap: 0.4rem;">
+                <i class="ri-file-copy-line"></i> Copy
+              </button>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+            <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 0.85rem 1rem;">
+              <span style="color: #64748b; font-size: 0.78rem; display: block; text-transform: uppercase;">Host / IP</span>
+              <strong style="color: #fff; font-size: 0.95rem; font-family: monospace;">${ip}</strong>
+            </div>
+            <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 0.85rem 1rem;">
+              <span style="color: #64748b; font-size: 0.78rem; display: block; text-transform: uppercase;">Port</span>
+              <strong style="color: #fff; font-size: 0.95rem; font-family: monospace;">${port}</strong>
+            </div>
+            <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 0.85rem 1rem;">
+              <span style="color: #64748b; font-size: 0.78rem; display: block; text-transform: uppercase;">Default User</span>
+              <strong style="color: #fff; font-size: 0.95rem; font-family: monospace;">${user}</strong>
+            </div>
+            <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 0.85rem 1rem;">
+              <span style="color: #64748b; font-size: 0.78rem; display: block; text-transform: uppercase;">Authentication</span>
+              <strong style="color: #34d399; font-size: 0.95rem;">SSH Key / Password</strong>
+            </div>
+          </div>
+
+          <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; padding: 0.75rem 1rem; color: #94a3b8; font-size: 0.82rem; line-height: 1.45; margin-bottom: 1.25rem;">
+            <i class="ri-information-line" style="color: #38bdf8;"></i> Authenticate with your root password or configure your public SSH key in Pterodactyl for passwordless access.
+          </div>
+
+          <div style="text-align: right;">
+            <a href="/account/ssh" class="apparatus-btn apparatus-btn-glass" style="font-size: 0.88rem; padding: 0.5rem 1rem;">
+              <i class="ri-key-line"></i> Manage SSH Keys
+            </a>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    modal.querySelector('#btn-close-client-vps-ssh').addEventListener('click', function () {
+      modal.remove();
+    });
+
+    modal.querySelector('#btn-copy-client-ssh-cmd').addEventListener('click', function () {
+      const input = modal.querySelector('#client-ssh-cmd-input');
+      if (input && navigator.clipboard) {
+        navigator.clipboard.writeText(input.value);
+        showToast('info', 'Command Copied', 'SSH command copied to clipboard.');
+      }
+    });
+  }
+
+  function openClientVpsConsoleModal(server) {
+    const existing = document.getElementById('apparatus-client-console-modal');
+    if (existing) existing.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'apparatus-client-console-modal';
+    modal.className = 'apparatus-modal-overlay';
+    modal.style.cssText = 'position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 1.5rem;';
+
+    const name = server.name || 'Cloud VPS';
+    const vmid = server.vmid || server.id;
+
+    modal.innerHTML = `
+      <div style="background: #0f0b18; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; width: 100%; max-width: 950px; height: 600px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+        <div style="padding: 1rem 1.25rem; background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <i class="ri-terminal-box-line" style="color: #ec4899; font-size: 1.3rem;"></i>
+            <span style="color: #fff; font-weight: 700; font-size: 1rem;">Web Console &bull; ${name} (#${vmid})</span>
+          </div>
+          <button type="button" id="btn-close-client-console" style="background: transparent; border: none; color: #94a3b8; font-size: 1.3rem; cursor: pointer;">
+            <i class="ri-close-line"></i>
+          </button>
+        </div>
+        <div id="client-vps-console-body" style="flex: 1; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #34d399; font-family: monospace;">
+          <i class="ri-loader-4-line ri-spin" style="font-size: 2rem;"></i>
+          <p style="margin-top: 1rem; color: #94a3b8;">Connecting to Proxmox termproxy session...</p>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    modal.querySelector('#btn-close-client-console').addEventListener('click', function () {
+      modal.remove();
+    });
+
+    fetch('/auth/vps/' + server.id + '/termproxy', {
+      method: 'POST',
+      headers: { 'X-CSRF-TOKEN': getCsrfToken() }
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      const body = modal.querySelector('#client-vps-console-body');
+      if (res.success && res.data && res.data.sessionId) {
+        const alpmUrl = (res.alpm_url || 'http://127.0.0.1:3000').replace(/\/+$/, '');
+        const consoleUrl = alpmUrl + '/novnc?sessionId=' + encodeURIComponent(res.data.sessionId) + '&vmid=' + encodeURIComponent(vmid);
+
+        body.innerHTML = `
+          <div style="width: 100%; height: 100%; display: flex; flex-direction: column;">
+            <div style="padding: 0.4rem 1rem; background: rgba(255,255,255,0.03); border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; justify-content: space-between; align-items: center;">
+              <span style="color: #34d399; font-size: 0.82rem;"><i class="ri-checkbox-circle-fill"></i> Live Session Connected</span>
+              <a href="${consoleUrl}" target="_blank" rel="noopener noreferrer" class="apparatus-btn apparatus-btn-glass" style="font-size: 0.78rem; padding: 0.2rem 0.6rem;">
+                <i class="ri-external-link-line"></i> Open in New Window
+              </a>
+            </div>
+            <iframe src="${consoleUrl}" style="width: 100%; flex: 1; border: none; background: #000;"></iframe>
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div style="text-align: center; padding: 2rem; color: #94a3b8;">
+            <i class="ri-error-warning-line" style="font-size: 2.5rem; color: #f59e0b; display: block; margin-bottom: 0.75rem;"></i>
+            <h4 style="color: #fff; margin-bottom: 0.5rem;">Console Session Unavailable</h4>
+            <p style="font-size: 0.88rem; max-width: 450px; margin: 0 auto 1.5rem auto;">${res.error || 'The VM is either offline or the virtualization gateway was unable to establish a ticket with the Proxmox node.'}</p>
+            <div style="display: flex; gap: 0.5rem; justify-content: center;">
+              <button type="button" class="apparatus-btn apparatus-btn-glass" onclick="document.getElementById('apparatus-client-console-modal').remove(); openClientVpsSshModal(${JSON.stringify(server).replace(/"/g, '&quot;')});">
+                <i class="ri-key-2-line"></i> Use SSH Instead
+              </button>
+            </div>
+          </div>
+        `;
+      }
+    }).catch(function (err) {
+      const body = modal.querySelector('#client-vps-console-body');
+      if (body) {
+        body.innerHTML = `
+          <div style="text-align: center; padding: 2rem; color: #94a3b8;">
+            <i class="ri-wifi-off-line" style="font-size: 2.5rem; color: #ef4444; display: block; margin-bottom: 0.75rem;"></i>
+            <h4 style="color: #fff; margin-bottom: 0.5rem;">Gateway Unreachable</h4>
+            <p style="font-size: 0.88rem;">Unable to contact the VPS management proxy server.</p>
+          </div>
+        `;
+      }
+    });
+  }
