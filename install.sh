@@ -106,6 +106,15 @@ install_theme() {
   echo -e "  -> Downloading admin-bg.jpg..."
   curl -s -L "$RAW_BASE/public/themes/apparatus/admin-bg.jpg?v=$TS" -o "$ASSET_DIR/admin-bg.jpg"
 
+  echo -e "  -> Downloading emerald-bg.jpg..."
+  curl -s -L "$RAW_BASE/public/themes/apparatus/emerald-bg.jpg?v=$TS" -o "$ASSET_DIR/emerald-bg.jpg"
+
+  echo -e "  -> Downloading auth-games tiles..."
+  mkdir -p "$ASSET_DIR/auth-games"
+  for tile in 7daystodie.jpg ark.jpg conan-exiles.jpg cs2.jpg dayz.jpg dont-starve.jpg enshrouded.jpg factorio.jpg fivem.jpg garrys-mod.jpg hytale.jpg minecraft.jpg palworld.jpg project-zomboid.jpg rust.jpg satisfactory.jpg sons-of-the-forest.jpg terraria.jpg valheim.jpg vrising.jpg; do
+    curl -s -L "$RAW_BASE/public/themes/apparatus/auth-games/$tile?v=$TS" -o "$ASSET_DIR/auth-games/$tile"
+  done
+
   echo -e "  -> Downloading lenis.min.js..."
   curl -s -L "$RAW_BASE/public/themes/apparatus/lenis.min.js?v=$TS" -o "$ASSET_DIR/lenis.min.js"
 

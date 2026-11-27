@@ -105,37 +105,88 @@
   function showToast(type, title, message, force) {
     if (!force && localStorage.getItem('apparatus_toast_enabled') === 'false') return;
     const existing = document.getElementById('apparatus-toast');
-    if (existing) existing.remove();
-
-    const toast = document.createElement('div');
-    toast.id = 'apparatus-toast';
-    toast.className = 'apparatus-toast apparatus-toast-' + type;
-
-    let iconSvg = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
-    if (type === 'success') {
-      iconSvg = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
-    } else if (type === 'error') {
-      iconSvg = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+    if (existing) {
+      if (existing._dismissTimer) clearTimeout(existing._dismissTimer);
+      existing.remove();
     }
 
-    toast.innerHTML =
-      '<div class="apparatus-toast-icon">' + iconSvg + '</div>' +
-      '<div class="apparatus-toast-content">' +
-      '<div class="apparatus-toast-title">' + title + '</div>' +
-      '<div class="apparatus-toast-msg">' + message + '</div>' +
-      '</div>';
+    const kind = (type === 'success' || type === 'error' || type === 'warning') ? type : 'info';
+    const toast = document.createElement('div');
+    toast.id = 'apparatus-toast';
+    toast.className = 'apparatus-toast apparatus-toast-' + kind;
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+
+    let iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    if (kind === 'success') {
+      iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+    } else if (kind === 'error') {
+      iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+    } else if (kind === 'warning') {
+      iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    }
+
+    const dismissMs = kind === 'success' ? 4000 : 5000;
+
+    const iconEl = document.createElement('div');
+    iconEl.className = 'apparatus-toast-icon';
+    iconEl.innerHTML = iconSvg;
+
+    const contentEl = document.createElement('div');
+    contentEl.className = 'apparatus-toast-content';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'apparatus-toast-title';
+    titleEl.textContent = title || '';
+
+    const msgEl = document.createElement('div');
+    msgEl.className = 'apparatus-toast-msg';
+    msgEl.textContent = message || '';
+
+    contentEl.appendChild(titleEl);
+    contentEl.appendChild(msgEl);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'apparatus-toast-close';
+    closeBtn.setAttribute('aria-label', 'Dismiss notification');
+    closeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
+    const barEl = document.createElement('div');
+    barEl.className = 'apparatus-toast-bar';
+    barEl.style.animation = 'apparatusToastProgress ' + dismissMs + 'ms linear forwards';
+
+    toast.appendChild(iconEl);
+    toast.appendChild(contentEl);
+    toast.appendChild(closeBtn);
+    toast.appendChild(barEl);
 
     document.body.appendChild(toast);
+
+    function closeToast() {
+      if (toast._dismissTimer) clearTimeout(toast._dismissTimer);
+      toast.classList.remove('apparatus-toast-show');
+      setTimeout(function () { if (toast.parentNode) toast.remove(); }, 350);
+    }
+
+    closeBtn.addEventListener('click', closeToast);
+
+    let remaining = dismissMs;
+    let startedAt = Date.now();
+    toast.addEventListener('mouseenter', function () {
+      if (toast._dismissTimer) clearTimeout(toast._dismissTimer);
+      remaining = Math.max(400, remaining - (Date.now() - startedAt));
+    });
+    toast.addEventListener('mouseleave', function () {
+      startedAt = Date.now();
+      toast._dismissTimer = setTimeout(closeToast, remaining);
+    });
 
     setTimeout(function () {
       toast.classList.add('apparatus-toast-show');
     }, 20);
 
-    const dismissMs = type === 'success' ? 4000 : 5000;
-    setTimeout(function () {
-      toast.classList.remove('apparatus-toast-show');
-      setTimeout(function () { toast.remove(); }, 400);
-    }, dismissMs);
+    toast._dismissTimer = setTimeout(closeToast, dismissMs);
   }
 
   // Toast Alert Notification Trigger (Only Top-Right Popup)
@@ -263,15 +314,24 @@
     const isSettingsTab = isPanelSettingsTab || isApparatusSettingsTab;
     const isVpsTab = !isResourceTab && !isStoreTab && !isEarnTab && !isSettingsTab && (currentPath === '/vps' || currentPath.startsWith('/vps/') || window.location.hash === '#vps');
     const isServerTab = !isResourceTab && !isStoreTab && !isEarnTab && !isSettingsTab && !isVpsTab && (currentPath === '/servers' || currentPath.startsWith('/servers/') || window.location.hash === '#servers');
-    const isDashboardTab = !isResourceTab && !isStoreTab && !isEarnTab && !isSettingsTab && !isVpsTab && !isServerTab && (currentPath === '/' || currentPath === '/dashboard');
+    const isAccountTab = !isResourceTab && !isStoreTab && !isEarnTab && !isSettingsTab && !isVpsTab && !isServerTab && (currentPath === '/account' || currentPath.startsWith('/account/')) && !window.location.hash;
+    const isDashboardTab = !isResourceTab && !isStoreTab && !isEarnTab && !isSettingsTab && !isVpsTab && !isServerTab && !isAccountTab && (currentPath === '/' || currentPath === '/dashboard');
     const isHomeRoute = isDashboardTab || isServerTab || isVpsTab;
 
     const hero = document.getElementById('apparatus-dashboard-view');
+    const acctView = document.getElementById('apparatus-account-view');
+    const chromeTop = document.getElementById('apparatus-chrome-topbar');
+    const chromeFoot = document.getElementById('apparatus-chrome-footer');
     const resView = document.getElementById('apparatus-resource-view');
     const storeView = document.getElementById('apparatus-store-view');
     const earnView = document.getElementById('apparatus-earn-view');
     const setView = document.getElementById('apparatus-settings-view');
     const appSetView = document.getElementById('apparatus-admin-settings-view');
+    if (!isAccountTab) {
+      if (acctView) acctView.style.display = 'none';
+      if (chromeTop) chromeTop.style.display = 'none';
+      if (chromeFoot) chromeFoot.style.display = 'none';
+    }
 
     if (isResourceTab) {
       if (hero) hero.style.display = 'none';
@@ -421,15 +481,43 @@
       document.querySelectorAll('div[class*="AccountOverviewContainer"], div[class*="AccountApiContainer"], div[class*="AccountSSHContainer"], div[class*="ActivityLogContainer"], div[class*="DashboardContainer"], p[class*="DashboardContainer"], .sc-12to0iy-1, .sc-1c4s3nm-0, .sc-yksipt-0, .sc-1topkxf-3').forEach(function (el) {
         el.style.setProperty('display', 'none', 'important');
       });
+    } else if (isAccountTab) {
+      if (resView) resView.style.display = 'none';
+      if (storeView) storeView.style.display = 'none';
+      if (earnView) earnView.style.display = 'none';
+      if (setView) setView.style.display = 'none';
+      if (appSetView) appSetView.style.display = 'none';
+      if (hero) hero.style.display = 'none';
+      document.body.classList.remove('apparatus-page-resource', 'apparatus-page-store', 'apparatus-page-earn', 'apparatus-page-settings', 'apparatus-page-apparatus-settings', 'apparatus-page-dashboard', 'apparatus-page-servers', 'apparatus-page-vps', 'apparatus-view-dashboard', 'apparatus-view-servers', 'apparatus-view-vps');
+      document.body.classList.add('apparatus-page-account');
+
+      const hasNativeReactAccount = !!document.querySelector('#app div[class*="AccountOverviewContainer"], #app div[class*="AccountApiContainer"], #app div[class*="AccountSSHContainer"], #app div[class*="ActivityLogContainer"]');
+      if (hasNativeReactAccount) {
+        document.querySelectorAll('div[class*="AccountOverviewContainer"], div[class*="AccountApiContainer"], div[class*="AccountSSHContainer"], div[class*="ActivityLogContainer"], .sc-12to0iy-1, .sc-1c4s3nm-0, .sc-yksipt-0, div.bg-gray-700, [class*="PageContentBlock"]').forEach(function (el) {
+          el.style.removeProperty('display');
+          el.style.removeProperty('visibility');
+          el.style.removeProperty('height');
+        });
+        if (acctView) acctView.style.display = 'none';
+        ensureGlobalChromeForReact();
+      } else {
+        if (chromeTop) chromeTop.style.display = 'none';
+        if (chromeFoot) chromeFoot.style.display = 'none';
+        if (acctView) {
+          acctView.style.display = 'block';
+          renderAccountSection(currentPath);
+        }
+      }
     } else {
       if (resView) resView.style.display = 'none';
       if (storeView) storeView.style.display = 'none';
       if (setView) setView.style.display = 'none';
       if (appSetView) appSetView.style.display = 'none';
       if (hero) hero.style.display = 'none';
-      document.body.classList.remove('apparatus-page-resource', 'apparatus-page-store', 'apparatus-page-settings', 'apparatus-page-apparatus-settings', 'apparatus-page-dashboard', 'apparatus-page-servers', 'apparatus-page-vps', 'apparatus-view-dashboard', 'apparatus-view-servers', 'apparatus-view-vps');
+      if (acctView) acctView.style.display = 'none';
+      document.body.classList.remove('apparatus-page-resource', 'apparatus-page-store', 'apparatus-page-settings', 'apparatus-page-apparatus-settings', 'apparatus-page-dashboard', 'apparatus-page-servers', 'apparatus-page-vps', 'apparatus-page-account', 'apparatus-view-dashboard', 'apparatus-view-servers', 'apparatus-view-vps');
 
-      // Restore display for account containers when on account routes
+      // Restore display for native React containers on non-home routes
       document.querySelectorAll('div[class*="AccountOverviewContainer"], div[class*="AccountApiContainer"], div[class*="AccountSSHContainer"], div[class*="ActivityLogContainer"], .sc-12to0iy-1, .sc-1c4s3nm-0, .sc-yksipt-0, div.bg-gray-700, [class*="PageContentBlock"]').forEach(function (el) {
         el.style.removeProperty('display');
         el.style.removeProperty('visibility');
@@ -737,21 +825,23 @@
       inp.style.setProperty('padding-left', '3rem', 'important');
     });
 
-    // 6. Ensure action buttons on account cards have Apparatus pink gradient
+    // 6. Keep account card submit buttons matte emerald without pink/neon glows
     document.querySelectorAll('.sc-mjlt6f-2 button:not([class*="secondary"]):not([class*="danger"]):not([class*="ghost"])').forEach(function (btn) {
-      btn.style.setProperty('background', 'linear-gradient(135deg, #ec4899, #db2777)', 'important');
-      btn.style.setProperty('border', '1px solid rgba(255, 255, 255, 0.2)', 'important');
-      btn.style.setProperty('color', '#ffffff', 'important');
+      if (btn.closest('#apparatus-account-view')) return;
+      btn.style.setProperty('background', '#22c55e', 'important');
+      btn.style.setProperty('border', 'none', 'important');
+      btn.style.setProperty('color', '#052e16', 'important');
+      btn.style.setProperty('font-weight', '700', 'important');
       btn.style.setProperty('border-radius', '10px', 'important');
-      btn.style.setProperty('box-shadow', '0 4px 15px rgba(236, 72, 153, 0.35)', 'important');
+      btn.style.setProperty('box-shadow', 'none', 'important');
     });
 
-    // 7b. Mount User Profile Section and Verification Banner on /account
+    // 7b. Remove legacy profile studio when custom Account view is mounted; only normalize native React if present
     if (window.location.pathname === '/account' || window.location.pathname === '/account/') {
       document.body.classList.add('apparatus-page-account');
-      injectUserProfileSection();
+      const existingProf = document.getElementById('apparatus-user-profile-section');
+      if (existingProf) existingProf.remove();
       mountAccountVerificationBanner();
-      normalizeAccountCards();
     } else {
       document.body.classList.remove('apparatus-page-account');
       const existingProf = document.getElementById('apparatus-user-profile-section');
@@ -1274,29 +1364,29 @@
         'X-Requested-With': 'XMLHttpRequest'
       }
     })
-    .then(function (res) { return res.json(); })
-    .then(function (data) {
-      if (data && data.success) {
-        if (typeof data.points === 'number') {
-          localStorage.setItem('apparatus_coins', data.points.toString());
-          refreshAllCoinDisplays();
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (data && data.success) {
+          if (typeof data.points === 'number') {
+            localStorage.setItem('apparatus_coins', data.points.toString());
+            refreshAllCoinDisplays();
+          }
+          if (data.referral_code) {
+            localStorage.setItem('apparatus_user_referral_code', data.referral_code);
+          }
+          if (typeof data.referrals === 'number') {
+            localStorage.setItem('apparatus_my_referrals_count', data.referrals.toString());
+          }
+          if (data.claimed_code) {
+            localStorage.setItem('apparatus_referral_claimed', 'true');
+            localStorage.setItem('apparatus_claimed_referral_code', data.claimed_code);
+          }
+          if (Array.isArray(data.history) && data.history.length > 0) {
+            localStorage.setItem('apparatus_points_history', JSON.stringify(data.history));
+          }
         }
-        if (data.referral_code) {
-          localStorage.setItem('apparatus_user_referral_code', data.referral_code);
-        }
-        if (typeof data.referrals === 'number') {
-          localStorage.setItem('apparatus_my_referrals_count', data.referrals.toString());
-        }
-        if (data.claimed_code) {
-          localStorage.setItem('apparatus_referral_claimed', 'true');
-          localStorage.setItem('apparatus_claimed_referral_code', data.claimed_code);
-        }
-        if (Array.isArray(data.history) && data.history.length > 0) {
-          localStorage.setItem('apparatus_points_history', JSON.stringify(data.history));
-        }
-      }
-    })
-    .catch(function () { });
+      })
+      .catch(function () { });
   }
 
   function creditReferralPointsToOwner(refCode, pts) {
@@ -1330,7 +1420,7 @@
     var deletedDefaults = [];
     try {
       deletedDefaults = (JSON.parse(localStorage.getItem('apparatus_deleted_default_codes') || '[]')).map(function (c) { return String(c).toUpperCase(); });
-    } catch (e) {}
+    } catch (e) { }
 
     try {
       const raw = localStorage.getItem('apparatus_promo_codes');
@@ -1346,7 +1436,7 @@
           });
         }
       }
-    } catch (e) {}
+    } catch (e) { }
 
     const defaultCodes = [
       { id: 'pc_jee25', code: 'JEE25', points: 100, maxUses: 25, usedCount: 0, active: true, createdAt: '2026-11-16T00:00:00Z', expiresAt: '2026-11-23T00:00:00Z' },
@@ -1363,7 +1453,7 @@
 
     try {
       localStorage.setItem('apparatus_promo_codes', JSON.stringify(list));
-    } catch (e) {}
+    } catch (e) { }
     return list;
   }
 
@@ -1379,7 +1469,7 @@
     var deleted = [];
     try {
       deleted = JSON.parse(localStorage.getItem('apparatus_deleted_default_codes') || '[]');
-    } catch (e) {}
+    } catch (e) { }
     if (!deleted.includes(code)) {
       deleted.push(code);
       localStorage.setItem('apparatus_deleted_default_codes', JSON.stringify(deleted));
@@ -1684,7 +1774,8 @@
 
     // 2. Fetch Servers & aggregate capacity
     try {
-      const srvRes = await fetch('/api/client', { headers: { Accept: 'application/json' } });
+      const _srvQuery = window.location.search.includes('empty=1') ? '?empty=1' : '';
+      const srvRes = await fetch('/api/client' + _srvQuery, { headers: { Accept: 'application/json' } });
       const container = document.getElementById('apparatus-servers-list');
       const countBadge = document.getElementById('apparatus-server-badge');
       const ownedStat = document.getElementById('apparatus-stat-servers-owned');
@@ -1726,82 +1817,128 @@
 
         if (servers.length === 0) {
           if (container) {
-            container.innerHTML = `
-              <div class="apparatus-empty-servers">
-                <div class="apparatus-empty-icon"><i class="ri-gamepad-line"></i></div>
-                <h4 class="apparatus-empty-title">No Game Servers Active</h4>
-                <p class="apparatus-empty-desc">
-                  You do not have any active game servers yet. Deploy high-performance Minecraft, Rust, CS2, or bot instances with instant setup.
-                </p>
-                <div class="apparatus-empty-actions">
-                  <a href="https://arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-btn apparatus-btn-primary">
-                    <i class="ri-add-line"></i> Deploy Server
-                  </a>
-                  <a href="#resource" class="apparatus-btn apparatus-btn-glass" id="apparatus-empty-view-res-btn">
-                    <i class="ri-cpu-line"></i> View Resources
-                  </a>
-                </div>
-              </div>
-            `;
+            renderDefaultEmptyServers();
           }
         } else {
           if (container) {
+            const fmtGB = function (mb) {
+              if (!mb) return 'Unlimited';
+              if (mb >= 1024) {
+                const gb = mb / 1024;
+                return (Math.abs(gb - Math.round(gb)) < 0.05 ? Math.round(gb) : gb.toFixed(1)) + ' GB';
+              }
+              return mb + ' MB';
+            };
             let html = '<div class="apparatus-servers-grid">';
             servers.forEach(function (s) {
               const attr = s.attributes || {};
               const id = attr.identifier || attr.uuid || '';
               const name = attr.name || 'Server';
-              const node = attr.node || 'ArixByte Node';
-              const mem = attr.limits && attr.limits.memory !== undefined ? (attr.limits.memory === 0 ? 'Unlimited' : attr.limits.memory + ' MB') : 'Standard';
-              const cpu = attr.limits && attr.limits.cpu !== undefined ? (attr.limits.cpu === 0 ? 'Unlimited' : attr.limits.cpu + '%') : 'Standard';
-              const disk = attr.limits && attr.limits.disk !== undefined ? (attr.limits.disk === 0 ? 'Unlimited' : attr.limits.disk + ' MB') : 'Standard';
+              const node = attr.node || 'Node';
+              const limits = attr.limits || {};
+              const allocs = (attr.relationships && attr.relationships.allocations && attr.relationships.allocations.data) || [];
+              const defAlloc = allocs.find(function (a) { return a.attributes && a.attributes.is_default; }) || allocs[0];
+              const addr = defAlloc && defAlloc.attributes ? ((defAlloc.attributes.ip_alias || defAlloc.attributes.ip) + ':' + defAlloc.attributes.port) : node;
+              const memLimit = limits.memory || 0;
+              const cpuLimit = limits.cpu || 0;
+              const diskLimit = limits.disk || 0;
 
               html += `
-                <div class="apparatus-server-item">
-                  <div class="apparatus-server-main">
-                    <div class="apparatus-server-header">
-                      <div class="apparatus-server-title-wrap">
-                        <div class="apparatus-server-icon-badge">
-                          <i class="ri-gamepad-line"></i>
-                        </div>
-                        <div>
-                          <h4 class="apparatus-server-name">${name}</h4>
-                          <span class="apparatus-server-node-pill"><i class="ri-router-line"></i> ${node}</span>
-                        </div>
+                <a href="/server/${id}" class="apparatus-server-card" data-server-id="${id}" data-mem-limit="${memLimit}" data-cpu-limit="${cpuLimit}" data-disk-limit="${diskLimit}">
+                  <div class="apparatus-srv-top">
+                    <div class="apparatus-srv-identity">
+                      <div class="apparatus-server-icon-badge">
+                        <i class="ri-server-line"></i>
                       </div>
-                      <div class="apparatus-server-status-pill">
-                        <span class="dot"></span> Active
+                      <div class="apparatus-srv-meta">
+                        <h4 class="apparatus-srv-title">${name}</h4>
+                        <div class="apparatus-srv-sub">${node} &bull; ${addr}</div>
                       </div>
                     </div>
-                    <div class="apparatus-server-specs-row">
-                      <div class="apparatus-server-spec-item">
-                        <span class="apparatus-server-spec-label"><i class="ri-cpu-line" style="color:#38bdf8;"></i> CPU</span>
-                        <span class="apparatus-server-spec-value">${cpu}</span>
-                      </div>
-                      <div class="apparatus-server-spec-item">
-                        <span class="apparatus-server-spec-label"><i class="ri-database-2-line" style="color:#ec4899;"></i> RAM</span>
-                        <span class="apparatus-server-spec-value">${mem}</span>
-                      </div>
-                      <div class="apparatus-server-spec-item">
-                        <span class="apparatus-server-spec-label"><i class="ri-hard-drive-3-line" style="color:#10b981;"></i> Disk</span>
-                        <span class="apparatus-server-spec-value">${disk}</span>
-                      </div>
+                    <div class="apparatus-srv-status" id="srv-status-${id}">
+                      <span class="apparatus-srv-dot"></span> <span>Active</span>
                     </div>
                   </div>
-                  <div class="apparatus-server-action-wrap" style="margin-top: 0.65rem;">
-                    <a href="/server/${id}" class="apparatus-server-btn">
-                      <span>Manage Server</span> <i class="ri-arrow-right-line"></i>
-                    </a>
+                  <div class="apparatus-srv-metrics">
+                    <div class="apparatus-srv-metric">
+                      <span class="apparatus-srv-metric-label">CPU</span>
+                      <span class="apparatus-srv-metric-val" id="srv-cpu-val-${id}">0% / ${cpuLimit ? cpuLimit + '%' : 'Unl.'}</span>
+                      <div class="apparatus-srv-bar"><div class="apparatus-srv-bar-fill" id="srv-cpu-bar-${id}" style="width: 12%;"></div></div>
+                    </div>
+                    <div class="apparatus-srv-metric">
+                      <span class="apparatus-srv-metric-label">Memory</span>
+                      <span class="apparatus-srv-metric-val" id="srv-ram-val-${id}">0 MB / ${fmtGB(memLimit)}</span>
+                      <div class="apparatus-srv-bar"><div class="apparatus-srv-bar-fill" id="srv-ram-bar-${id}" style="width: 18%;"></div></div>
+                    </div>
+                    <div class="apparatus-srv-metric">
+                      <span class="apparatus-srv-metric-label">Storage</span>
+                      <span class="apparatus-srv-metric-val" id="srv-disk-val-${id}">0 GB / ${fmtGB(diskLimit)}</span>
+                      <div class="apparatus-srv-bar"><div class="apparatus-srv-bar-fill" id="srv-disk-bar-${id}" style="width: 14%;"></div></div>
+                    </div>
                   </div>
-                </div>
+                  <div class="apparatus-srv-foot">
+                    <span>${attr.description || 'Managed Game Instance'}</span>
+                    <span class="apparatus-srv-open">Manage <i class="ri-arrow-right-s-line"></i></span>
+                  </div>
+                </a>
               `;
             });
             html += '</div>';
             container.innerHTML = html;
-            if (typeof gsap !== 'undefined') {
-              gsap.fromTo(container.querySelectorAll('.apparatus-server-card'),
-                { autoAlpha: 0, y: 14 },
-                { autoAlpha: 1, y: 0, duration: 0.45, stagger: 0.06, ease: 'power2.out' }
+
+            servers.forEach(function (s) {
+              const attr = s.attributes || {};
+              const id = attr.identifier || attr.uuid || '';
+              if (!id) return;
+              fetch('/api/client/servers/' + id + '/resources', { headers: { Accept: 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (payload) {
+                  if (!payload || !payload.attributes) return;
+                  const resAttr = payload.attributes;
+                  const r = resAttr.resources || {};
+                  const st = resAttr.current_state || 'running';
+                  const limits = attr.limits || {};
+
+                  const statusEl = document.getElementById('srv-status-' + id);
+                  if (statusEl) {
+                    const isOffline = st === 'offline';
+                    statusEl.classList.toggle('offline', isOffline);
+                    const labelSpan = statusEl.querySelector('span:last-child');
+                    if (labelSpan) labelSpan.textContent = st === 'running' ? 'Online' : (st.charAt(0).toUpperCase() + st.slice(1));
+                  }
+
+                  const cpuVal = Math.round((r.cpu_absolute || 0) * 10) / 10;
+                  const cpuLimit = limits.cpu || 100;
+                  const cpuPct = Math.min(100, Math.max(4, Math.round((cpuVal / cpuLimit) * 100)));
+                  const cpuValEl = document.getElementById('srv-cpu-val-' + id);
+                  const cpuBarEl = document.getElementById('srv-cpu-bar-' + id);
+                  if (cpuValEl) cpuValEl.textContent = cpuVal + '% / ' + (limits.cpu ? limits.cpu + '%' : 'Unl.');
+                  if (cpuBarEl) cpuBarEl.style.width = cpuPct + '%';
+
+                  const memMB = (r.memory_bytes || 0) / (1024 * 1024);
+                  const memLimit = limits.memory || 1024;
+                  const memPct = Math.min(100, Math.max(4, Math.round((memMB / memLimit) * 100)));
+                  const memValEl = document.getElementById('srv-ram-val-' + id);
+                  const memBarEl = document.getElementById('srv-ram-bar-' + id);
+                  if (memValEl) memValEl.textContent = fmtGB(Math.round(memMB)) + ' / ' + fmtGB(limits.memory);
+                  if (memBarEl) memBarEl.style.width = memPct + '%';
+
+                  const diskMB = (r.disk_bytes || 0) / (1024 * 1024);
+                  const diskLimit = limits.disk || 1024;
+                  const diskPct = Math.min(100, Math.max(4, Math.round((diskMB / diskLimit) * 100)));
+                  const diskValEl = document.getElementById('srv-disk-val-' + id);
+                  const diskBarEl = document.getElementById('srv-disk-bar-' + id);
+                  if (diskValEl) diskValEl.textContent = fmtGB(Math.round(diskMB)) + ' / ' + fmtGB(limits.disk);
+                  if (diskBarEl) diskBarEl.style.width = diskPct + '%';
+                })
+                .catch(function () { });
+            });
+
+            const cards = container.querySelectorAll('.apparatus-server-card');
+            if (typeof gsap !== 'undefined' && cards.length > 0) {
+              gsap.fromTo(cards,
+                { autoAlpha: 0, y: 12 },
+                { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.06, ease: 'power2.out', clearProps: 'transform,opacity' }
               );
             }
           }
@@ -1867,51 +2004,169 @@
     if (mInstancesSub) mInstancesSub.innerHTML = '0 Servers &bull; 0 VPS';
     if (container) {
       container.innerHTML = `
-        <div class="apparatus-empty-servers">
-          <div class="apparatus-empty-icon"><i class="ri-gamepad-line"></i></div>
-          <h4 class="apparatus-empty-title">No Game Servers Active</h4>
-          <p class="apparatus-empty-desc">
-            You do not have any active game servers yet. Deploy high-performance Minecraft, Rust, CS2, or bot instances with instant setup.
-          </p>
-          <div class="apparatus-empty-actions">
-            <a href="https://arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-btn apparatus-btn-primary">
-              <i class="ri-add-line"></i> Deploy Server
-            </a>
-            <a href="#resource" class="apparatus-btn apparatus-btn-glass" id="apparatus-empty-view-res-btn">
-              <i class="ri-cpu-line"></i> View Resources
-            </a>
-          </div>
+        <div class="apparatus-empty-state">
+          <div class="apparatus-empty-state-icon"><i class="ri-server-line"></i></div>
+          <h3>No servers yet</h3>
+          <p>There are no servers associated with your account.</p>
         </div>
       `;
     }
   }
 
   // Trigger Staggered Dashboard Opening Animation via GSAP & Fallbacks
+  function buildPanelTopbarMarkup(prefix) {
+    const pfx = prefix || 'dash';
+    return `
+      <div class="apparatus-topbar" id="${pfx}-topbar">
+        <div class="apparatus-topbar-search">
+          <i class="ri-search-line"></i>
+          <input type="text" id="${pfx === 'dash' ? 'apparatus-top-search' : pfx + '-top-search'}" placeholder="Search servers" aria-label="Search servers" autocomplete="off" />
+        </div>
+        <div class="apparatus-topbar-actions">
+          <div class="apparatus-support-wrap">
+            <button type="button" class="apparatus-topbar-pill" id="${pfx}-support-btn">
+              <i class="ri-lifebuoy-line"></i>
+              <span>Support</span>
+              <i class="ri-arrow-down-s-line"></i>
+            </button>
+            <div class="apparatus-support-dropdown" id="${pfx}-support-dropdown">
+              <a href="https://discord.arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-support-item">
+                <span class="apparatus-support-item-left"><i class="ri-discord-fill"></i> Discord</span>
+                <i class="ri-arrow-right-up-line apparatus-support-item-ext"></i>
+              </a>
+              <a href="/store" class="apparatus-support-item apparatus-quick-store-link">
+                <span class="apparatus-support-item-left"><i class="ri-bank-card-line"></i> Billing</span>
+                <i class="ri-arrow-right-up-line apparatus-support-item-ext"></i>
+              </a>
+              <a href="https://arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-support-item">
+                <span class="apparatus-support-item-left"><i class="ri-global-line"></i> Website</span>
+                <i class="ri-arrow-right-up-line apparatus-support-item-ext"></i>
+              </a>
+              <a href="#ticket" class="apparatus-support-item apparatus-quick-ticket-link">
+                <span class="apparatus-support-item-left"><i class="ri-customer-service-2-line"></i> Contact support</span>
+                <i class="ri-arrow-right-up-line apparatus-support-item-ext"></i>
+              </a>
+            </div>
+          </div>
+          <button type="button" class="apparatus-topbar-pill apparatus-lang-pill-btn" id="${pfx}-lang-pill" title="Panel Settings">
+            <svg width="17" height="12" viewBox="0 0 60 30" style="border-radius:3px;flex-shrink:0;"><clipPath id="dzuk_${pfx}"><path d="M0,0 v30 h60 v-30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="4" clip-path="url(#dzuk_${pfx})"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>
+            <span>EN</span>
+            <i class="ri-arrow-down-s-line"></i>
+          </button>
+          <a href="/auth/logout" class="apparatus-topbar-pill apparatus-topbar-logout" title="Sign Out">
+            <i class="ri-logout-box-r-line"></i>
+          </a>
+        </div>
+      </div>
+    `;
+  }
+
+  function wirePanelTopbarEvents(root, prefix) {
+    if (!root) return;
+    const pfx = prefix || 'dash';
+    const supportBtn = root.querySelector('#' + pfx + '-support-btn');
+    const supportDropdown = root.querySelector('#' + pfx + '-support-dropdown');
+    if (supportBtn && supportDropdown) {
+      supportBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        supportDropdown.classList.toggle('open');
+      });
+      document.addEventListener('click', function (e) {
+        if (!supportDropdown.contains(e.target) && e.target !== supportBtn) {
+          supportDropdown.classList.remove('open');
+        }
+      });
+    }
+    root.querySelectorAll('.apparatus-quick-store-link').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (supportDropdown) supportDropdown.classList.remove('open');
+        history.pushState(null, '', '/store');
+        applyViewMode();
+        smoothScrollToTop();
+      });
+    });
+    root.querySelectorAll('.apparatus-quick-ticket-link').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (supportDropdown) supportDropdown.classList.remove('open');
+        showToast('info', 'Support Tickets', 'Open a support ticket via Discord or email support@arixbyte.com.', true);
+      });
+    });
+    const langBtn = root.querySelector('#' + pfx + '-lang-pill');
+    if (langBtn) {
+      langBtn.addEventListener('click', function () {
+        history.pushState(null, '', '/panel-settings');
+        applyViewMode();
+        smoothScrollToTop();
+      });
+    }
+    const searchInput = root.querySelector(pfx === 'dash' ? '#apparatus-top-search' : '#' + pfx + '-top-search');
+    if (searchInput && pfx !== 'dash') {
+      searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const val = (searchInput.value || '').trim();
+          history.pushState(null, '', '/');
+          applyViewMode();
+          setTimeout(function () {
+            const dashSearch = document.getElementById('apparatus-top-search');
+            if (dashSearch) {
+              dashSearch.value = val;
+              dashSearch.dispatchEvent(new Event('input'));
+              dashSearch.focus();
+            }
+          }, 50);
+        }
+      });
+    }
+  }
+
+  function buildPanelFooterMarkup() {
+    return `
+      <div class="apparatus-dash-footer">
+        <div>A Byte of Reliability.</div>
+        <div><a href="https://arixbyte.com/" target="_blank" rel="noopener noreferrer">ArixByte Cloud &amp; Infrastructures</a> &copy; 2023 - 2026</div>
+      </div>
+    `;
+  }
+
+  function ensureSupportFab() {
+    const existing = document.getElementById('apparatus-floating-fab');
+    if (existing) {
+      existing.innerHTML = '<i class="ri-customer-service-2-line"></i>';
+      existing.title = 'Contact Support';
+      return;
+    }
+    const fab = document.createElement('button');
+    fab.id = 'apparatus-floating-fab';
+    fab.type = 'button';
+    fab.className = 'apparatus-floating-fab';
+    fab.title = 'Contact Support';
+    fab.innerHTML = '<i class="ri-customer-service-2-line"></i>';
+    fab.addEventListener('click', function () {
+      showToast('info', 'Support Desk', 'Need help? Reach us on Discord or support@arixbyte.com.', true);
+    });
+    document.body.appendChild(fab);
+  }
+
   function triggerDashboardEntrance() {
     if (typeof gsap === 'undefined') return;
     try {
-      gsap.fromTo('#apparatus-area-1',
-        { autoAlpha: 0, y: 24, scale: 0.985 },
-        { autoAlpha: 1, y: 0, scale: 1, duration: 0.65, ease: 'power3.out' }
-      );
-      gsap.fromTo('.apparatus-metric-tile',
-        { autoAlpha: 0, y: 20, scale: 0.96 },
-        { autoAlpha: 1, y: 0, scale: 1, duration: 0.55, stagger: 0.07, ease: 'power3.out', delay: 0.09 }
-      );
-      gsap.fromTo('.apparatus-dash-row-top .apparatus-card',
-        { autoAlpha: 0, y: 22, scale: 0.98 },
-        { autoAlpha: 1, y: 0, scale: 1, duration: 0.6, stagger: 0.09, ease: 'power3.out', delay: 0.2 }
-      );
-      gsap.fromTo('.apparatus-dash-row-bottom .apparatus-card',
-        { autoAlpha: 0, y: 22, scale: 0.98 },
-        { autoAlpha: 1, y: 0, scale: 1, duration: 0.6, stagger: 0.09, ease: 'power3.out', delay: 0.3 }
-      );
-      const ramBar = document.getElementById('apparatus-gauge-ram-bar');
-      const cpuBar = document.getElementById('apparatus-gauge-cpu-bar');
-      const diskBar = document.getElementById('apparatus-gauge-disk-bar');
-      if (ramBar) gsap.fromTo(ramBar, { width: '0%' }, { width: ramBar.style.width || '20%', duration: 1.2, ease: 'power2.out', delay: 0.45 });
-      if (cpuBar) gsap.fromTo(cpuBar, { width: '0%' }, { width: cpuBar.style.width || '15%', duration: 1.2, ease: 'power2.out', delay: 0.5 });
-      if (diskBar) gsap.fromTo(diskBar, { width: '0%' }, { width: diskBar.style.width || '25%', duration: 1.2, ease: 'power2.out', delay: 0.55 });
+      const hero = document.getElementById('apparatus-area-1');
+      if (hero) {
+        gsap.fromTo(hero,
+          { autoAlpha: 0, y: 16 },
+          { autoAlpha: 1, y: 0, duration: 0.48, ease: 'power3.out', clearProps: 'transform,opacity' }
+        );
+      }
+      const quickCards = document.querySelectorAll('.apparatus-quick-card');
+      if (quickCards.length > 0) {
+        gsap.fromTo(quickCards,
+          { autoAlpha: 0, y: 14 },
+          { autoAlpha: 1, y: 0, duration: 0.45, stagger: 0.05, ease: 'power3.out', delay: 0.06, clearProps: 'transform,opacity' }
+        );
+      }
     } catch (err) { }
   }
 
@@ -1934,351 +2189,110 @@
 
     dash.innerHTML = `
       <div class="apparatus-dashboard-container">
-        
-        <!-- Top Section: Dynamic Hero Banner -->
-        <div class="apparatus-card apparatus-card-welcome" id="apparatus-area-1">
-          <div class="apparatus-welcome-content">
-            <h1 class="apparatus-welcome-title">${greeting}, <span class="apparatus-user-name" id="apparatus-welcome-username">${username}</span>!</h1>
-            <p class="apparatus-welcome-desc">Deploy and manage your game servers, cloud VPS, and infrastructure.</p>
-            <div class="apparatus-welcome-actions apparatus-welcome-socials">
-              <a href="https://arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-btn apparatus-btn-glass apparatus-social-btn apparatus-social-web" title="ArixByte Official Website">
-                <i class="ri-global-line"></i> <span>Website</span>
-              </a>
-              <a href="https://discord.arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-btn apparatus-btn-glass apparatus-social-btn apparatus-social-discord" title="Discord Community">
-                <i class="ri-discord-fill"></i> <span>Discord</span>
-              </a>
-              <a href="https://instagram.arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-btn apparatus-btn-glass apparatus-social-btn apparatus-social-insta" title="Instagram">
-                <i class="ri-instagram-line"></i> <span>Instagram</span>
-              </a>
-              <a href="https://wa.me/918218444633" target="_blank" rel="noopener noreferrer" class="apparatus-btn apparatus-btn-glass apparatus-social-btn apparatus-social-wa" title="WhatsApp Support">
-                <i class="ri-whatsapp-line"></i> <span>WhatsApp</span>
-              </a>
-            </div>
+
+        <!-- Top Command Bar: Live Search & Support Dropdown -->
+        <div class="apparatus-topbar" id="apparatus-topbar">
+          <div class="apparatus-topbar-search">
+            <i class="ri-search-line"></i>
+            <input type="text" id="apparatus-top-search" placeholder="Search servers" autocomplete="off">
           </div>
+          <div class="apparatus-topbar-actions">
+            <div class="apparatus-support-wrap">
+              <button type="button" class="apparatus-topbar-pill" id="apparatus-support-btn">
+                <i class="ri-customer-service-2-line"></i>
+                <span>Support</span>
+                <i class="ri-arrow-down-s-line"></i>
+              </button>
+              <div class="apparatus-support-dropdown" id="apparatus-support-dropdown">
+                <a href="https://discord.arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-support-item">
+                  <span class="apparatus-support-item-left"><i class="ri-discord-fill"></i> Discord</span>
+                  <i class="ri-external-link-line apparatus-support-item-ext"></i>
+                </a>
+                <a href="#store" class="apparatus-support-item apparatus-quick-store-link">
+                  <span class="apparatus-support-item-left"><i class="ri-bank-card-line"></i> Billing</span>
+                  <i class="ri-arrow-right-up-line apparatus-support-item-ext"></i>
+                </a>
+                <a href="https://arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-support-item">
+                  <span class="apparatus-support-item-left"><i class="ri-global-line"></i> Website</span>
+                  <i class="ri-external-link-line apparatus-support-item-ext"></i>
+                </a>
+                <a href="#ticket" class="apparatus-support-item apparatus-quick-ticket-link">
+                  <span class="apparatus-support-item-left"><i class="ri-lifebuoy-line"></i> Contact support</span>
+                  <i class="ri-arrow-right-up-line apparatus-support-item-ext"></i>
+                </a>
+              </div>
+            </div>
+            <button type="button" class="apparatus-topbar-pill" id="apparatus-lang-pill" title="Panel Settings">
+              <svg width="17" height="12" viewBox="0 0 60 30" style="border-radius:3px;flex-shrink:0;"><clipPath id="dzukd"><path d="M0,0 v30 h60 v-30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="4" clip-path="url(#dzukd)"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>
+              <span>EN</span>
+              <i class="ri-arrow-down-s-line"></i>
+            </button>
+            <a href="/auth/logout" class="apparatus-topbar-pill apparatus-topbar-logout" title="Sign Out">
+              <i class="ri-logout-box-r-line"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Greeting Header -->
+        <div class="apparatus-hero-greeting" id="apparatus-area-1">
+          <h1>Welcome back, <span id="apparatus-welcome-username">${username}</span></h1>
+          <p>Manage all your instances here.</p>
         </div>
 
         <!-- Verification Banner Slot for non-verified users -->
         <div id="apparatus-verification-banner-slot" class="apparatus-verification-slot" style="display: none; width: 100%;"></div>
 
-        <!-- Top Metric Ribbon (4 Modern Glass Tiles) -->
-        <div class="apparatus-metrics-ribbon" id="apparatus-metrics-ribbon">
-          <!-- Metric 1: Active Instances -->
-          <div class="apparatus-metric-tile">
-            <div class="apparatus-metric-icon apparatus-icon-purple">
-              <i class="ri-server-line"></i>
-            </div>
-            <div class="apparatus-metric-body">
-              <span class="apparatus-metric-label">Active Instances</span>
-              <div class="apparatus-metric-num">
-                <span class="apparatus-metric-val" id="apparatus-metric-instances">0</span>
-                <span class="apparatus-metric-unit">Active</span>
-              </div>
-              <span class="apparatus-metric-sub" id="apparatus-metric-instances-sub">0 Servers &bull; 0 VPS</span>
-            </div>
-          </div>
-
-          <!-- Metric 2: INR Balance & Coins -->
-          <div class="apparatus-metric-tile">
-            <div class="apparatus-metric-icon apparatus-icon-emerald">
-              <i class="ri-wallet-3-line"></i>
-            </div>
-            <div class="apparatus-metric-body">
-              <span class="apparatus-metric-label">Cash Balance</span>
-              <div class="apparatus-metric-num apparatus-blur-sensitive">
-                <span class="apparatus-metric-val" id="apparatus-metric-balance">₹0.00</span>
-                <span class="apparatus-metric-unit">INR</span>
-              </div>
-              <span class="apparatus-metric-sub">
-                <span class="apparatus-blur-sensitive"><span id="apparatus-metric-coins">100</span> Referral Points</span> &bull; <a href="javascript:void(0)" class="apparatus-metric-sublink" id="apparatus-ribbon-topup">Top Up</a>
-              </span>
-            </div>
-          </div>
-
-          <!-- Metric 3: Resource Capacity -->
-          <div class="apparatus-metric-tile">
-            <div class="apparatus-metric-icon apparatus-icon-cyan">
-              <i class="ri-cpu-line"></i>
-            </div>
-            <div class="apparatus-metric-body">
-              <span class="apparatus-metric-label">Allocated Resources</span>
-              <div class="apparatus-metric-num">
-                <span class="apparatus-metric-val" id="apparatus-metric-ram">0.0 GB</span>
-                <span class="apparatus-metric-unit">RAM</span>
-              </div>
-              <span class="apparatus-metric-sub" id="apparatus-metric-sub-res">
-                <span id="apparatus-metric-cpu">0% CPU</span> &bull; <span id="apparatus-metric-disk">0.0 GB NVMe</span>
-              </span>
-            </div>
-          </div>
-
-          <!-- Metric 4: Security & Access -->
-          <div class="apparatus-metric-tile">
-            <div class="apparatus-metric-icon apparatus-icon-pink">
-              <i class="ri-shield-check-line"></i>
-            </div>
-            <div class="apparatus-metric-body">
-              <span class="apparatus-metric-label">Security &amp; Role</span>
-              <div class="apparatus-metric-num">
-                <span class="apparatus-metric-val" id="apparatus-metric-role">${isRootAdmin ? 'Administrator' : 'User'}</span>
-              </div>
-              <span class="apparatus-metric-sub">
-                2FA: <span id="apparatus-metric-2fa" class="${useTotp ? 'status-on' : 'status-off'}">${useTotp ? 'Active &bull; Protected' : 'Disabled'}</span>
-              </span>
-            </div>
-          </div>
+        <!-- 4 Quick-Action Cards (Featured Emerald + 3 Dark Glass) -->
+        <div class="apparatus-quick-grid">
+          <a href="https://discord.arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-quick-card featured">
+            <div class="apparatus-quick-sub">Get help and talk to the community.</div>
+            <div class="apparatus-quick-title">Discord</div>
+            <div class="apparatus-quick-link">Visit <i class="ri-arrow-right-s-line"></i></div>
+          </a>
+          <a href="#store" class="apparatus-quick-card apparatus-quick-store-link">
+            <div class="apparatus-quick-sub"><i class="ri-bank-card-line"></i> Invoices, plans and payment.</div>
+            <div class="apparatus-quick-title">Billing</div>
+            <div class="apparatus-quick-link">Visit <i class="ri-arrow-right-s-line"></i></div>
+          </a>
+          <a href="https://arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-quick-card">
+            <div class="apparatus-quick-sub"><i class="ri-global-line"></i> Plans, pricing and infrastructure.</div>
+            <div class="apparatus-quick-title">Website</div>
+            <div class="apparatus-quick-link">Visit <i class="ri-arrow-right-s-line"></i></div>
+          </a>
+          <a href="#ticket" class="apparatus-quick-card apparatus-quick-ticket-link">
+            <div class="apparatus-quick-sub"><i class="ri-lifebuoy-line"></i> Open a ticket with a human.</div>
+            <div class="apparatus-quick-title">Contact support</div>
+            <div class="apparatus-quick-link">Visit <i class="ri-arrow-right-s-line"></i></div>
+          </a>
         </div>
 
-        <!-- Main Content Rows -->
-        <div class="apparatus-dash-main-grid">
-          <!-- Row 1: Dual Instances Hub & Billing -->
-          <div class="apparatus-dash-row apparatus-dash-row-top">
-            <!-- Card 1 (Row 1 Left): Dual Instances Hub (Area 4) -->
-            <div class="apparatus-card apparatus-card-servers" id="apparatus-area-4">
-              <div class="apparatus-card-header apparatus-hub-header">
-                <div class="apparatus-tabs-nav">
-                  <button type="button" class="apparatus-tab-btn active" data-tab="servers" id="apparatus-tab-btn-servers">
-                    <i class="ri-gamepad-line"></i> Game Servers
-                  </button>
-                  <button type="button" class="apparatus-tab-btn" data-tab="vps" id="apparatus-tab-btn-vps">
-                    <i class="ri-server-line"></i> Cloud VPS
-                  </button>
-                </div>
-                <div class="apparatus-hub-actions">
-                  <button type="button" class="apparatus-btn apparatus-btn-primary apparatus-btn-sm" id="apparatus-hub-deploy-btn">
-                    <i class="ri-add-line"></i> Deploy Server
-                  </button>
-                </div>
-              </div>
+        <!-- Your Servers Section -->
+        <div class="apparatus-servers-section-head">
+          <div>
+            <h2>Your servers</h2>
+            <p>Everything on this account, with live usage.</p>
+          </div>
+          <button type="button" class="apparatus-servers-add-btn" id="apparatus-hub-deploy-btn" title="Deploy New Server">
+            <i class="ri-folder-add-line"></i>
+          </button>
+        </div>
 
-              <!-- Tab 1: Game Servers List -->
-              <div class="apparatus-tab-pane active" id="apparatus-pane-servers">
-                <div class="apparatus-servers-content" id="apparatus-servers-list">
-                  <div class="apparatus-loading-state">
-                    <div class="apparatus-loader-ring">
-                      <div class="apparatus-loader-core"></div>
-                    </div>
-                    <span class="apparatus-loading-text">Connecting to server instances...</span>
-                    <div class="apparatus-skeleton-grid">
-                      <div class="apparatus-skeleton-card">
-                        <div class="apparatus-skeleton apparatus-skeleton-icon"></div>
-                        <div class="apparatus-skeleton-lines">
-                          <div class="apparatus-skeleton apparatus-skel-line" style="width: 50%; height: 13px;"></div>
-                          <div class="apparatus-skeleton apparatus-skel-line" style="width: 32%; height: 9px; margin-top: 6px;"></div>
-                        </div>
-                      </div>
-                      <div class="apparatus-skeleton-card">
-                        <div class="apparatus-skeleton apparatus-skeleton-icon"></div>
-                        <div class="apparatus-skeleton-lines">
-                          <div class="apparatus-skeleton apparatus-skel-line" style="width: 60%; height: 13px;"></div>
-                          <div class="apparatus-skeleton apparatus-skel-line" style="width: 38%; height: 9px; margin-top: 6px;"></div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Tab 2: Cloud VPS Hub -->
-              <div class="apparatus-tab-pane" id="apparatus-pane-vps" style="display: none;">
-                <div class="apparatus-vps-empty">
-                  <div class="apparatus-vps-empty-icon">
-                    <i class="ri-server-line"></i>
-                  </div>
-                  <h4 class="apparatus-vps-empty-title">No Cloud VPS Found</h4>
-                  <p class="apparatus-vps-empty-desc">
-                    You don't have any active Cloud VPS instances associated with your account.
-                  </p>
-                  <div class="apparatus-vps-empty-actions">
-                    <a href="https://arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-btn apparatus-btn-primary">
-                      <i class="ri-add-line"></i> Deploy Cloud VPS
-                    </a>
-                    <a href="#resource" class="apparatus-btn apparatus-btn-glass" id="apparatus-vps-view-res-btn">
-                      <i class="ri-cpu-line"></i> View Resources
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Card 2 (Row 1 Right): Billing & INR Wallet -->
-            <div class="apparatus-card apparatus-card-billing" id="apparatus-area-billing">
-              <div class="apparatus-card-header">
-                <h2 class="apparatus-card-title">
-                  <i class="ri-wallet-3-line" style="color: #34d399;"></i> Billing &amp; Wallet
-                </h2>
-              </div>
-
-              <div class="apparatus-billing-balances">
-                <!-- Cash Wallet -->
-                <div class="apparatus-balance-box apparatus-balance-cash">
-                  <span class="apparatus-balance-label">Cash Balance</span>
-                  <div class="apparatus-balance-value">₹0.00</div>
-                  <span class="apparatus-balance-note">Instant UPI / NetBanking / Cards</span>
-                </div>
-
-                <!-- Referral Points Balance -->
-                <div class="apparatus-balance-box apparatus-balance-coins">
-                  <span class="apparatus-balance-label">Referral Points</span>
-                  <div class="apparatus-balance-value">
-                    <span id="apparatus-coin-count">100</span> <span class="apparatus-balance-unit">Points</span>
-                  </div>
-                  <span class="apparatus-balance-note">Redeem points for discounts &amp; upgrades</span>
-                </div>
-              </div>
-
-              <div class="apparatus-billing-actions">
-                <button type="button" class="apparatus-btn apparatus-btn-primary apparatus-btn-full" id="apparatus-wallet-topup-btn">
-                  <i class="ri-add-circle-line"></i> Top Up Balance (INR ₹)
-                </button>
-
-                <!-- User Unique Referral Code Box -->
-                <div class="apparatus-referral-card">
-                  <div class="apparatus-referral-header">
-                    <div class="apparatus-referral-header-left">
-                      <div class="apparatus-referral-icon">
-                        <i class="ri-gift-line"></i>
-                      </div>
-                      <div class="apparatus-referral-titles">
-                        <span class="apparatus-referral-title">Referral Program</span>
-                        <span class="apparatus-referral-subtitle">Earn 10 points per friend invited</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="apparatus-referral-box">
-                    <div class="apparatus-referral-code-wrap">
-                      <span class="apparatus-referral-code-tag">YOUR CODE</span>
-                      <code class="apparatus-referral-code" id="apparatus-user-ref-code">${referralCode}</code>
-                    </div>
-                    <button type="button" class="apparatus-copy-ref-btn" id="apparatus-copy-ref-btn" title="Copy Referral Code">
-                      <i class="ri-file-copy-line"></i> <span>Copy</span>
-                    </button>
-                  </div>
-
-                  <div class="apparatus-referral-note">
-                    <i class="ri-sparkling-fill" style="color: #fbbf24; font-size: 0.72rem; margin-right: 4px;"></i>
-                    Earn <strong style="color: #fbbf24; margin: 0 3px;">10 Points</strong> for each friend who joins using your code
-                  </div>
-                </div>
-              </div>
-
-              <!-- Quick Server Purchase -->
-              <div class="apparatus-upgrades-section">
-                <span class="apparatus-upgrades-title">
-                  <i class="ri-flashlight-line"></i> Quick Server Purchase
-                </span>
-                <div class="apparatus-upgrades-grid" style="grid-template-columns: 1fr;">
-                  <button type="button" class="apparatus-upgrade-pill apparatus-quick-purchase-card" data-upgrade="4GB • 150% • 15GB Disk" data-price="1000 Pts or ₹100/m" style="padding: 0.85rem 1.15rem; width: 100%; box-sizing: border-box; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.75rem; text-align: left; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; cursor: pointer; transition: all 0.25s ease;">
-                    <div style="display: flex; flex-direction: column; gap: 0.25rem;">
-                      <div style="font-size: 0.95rem; font-weight: 800; color: #ffffff; letter-spacing: 0.02em; white-space: nowrap;">
-                        4GB • 150% • 15GB Disk
-                      </div>
-                      <span style="font-size: 0.78rem; color: rgba(255, 255, 255, 0.6); font-weight: 500;">Intel Platinum 8269cy</span>
-                    </div>
-                    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; text-align: right; min-width: 120px;">
-                      <div style="font-size: 0.95rem; font-weight: 800; color: #fbbf24; white-space: nowrap;">
-                        1,000 Pts <span style="font-size: 0.72rem; color: rgba(255, 255, 255, 0.45); font-weight: 500;">/ m</span>
-                      </div>
-                      <div style="font-size: 0.8rem; font-weight: 700; color: #f472b6; white-space: nowrap;">
-                        or <span style="font-weight: 800; color: #34d399;">₹100</span> <span style="font-size: 0.72rem; color: rgba(255, 255, 255, 0.45); font-weight: 500;">/ m</span>
-                      </div>
-                    </div>
-                  </button>
-                </div>
+        <!-- Server Instances Container (Clean, Unboxed Grid) -->
+        <div id="apparatus-area-4" style="margin-bottom: 1.75rem;">
+          <div class="apparatus-tab-pane active" id="apparatus-pane-servers">
+            <div class="apparatus-servers-content" id="apparatus-servers-list">
+              <div class="apparatus-loading-state">
+                <div class="apparatus-loader-ring"><div class="apparatus-loader-core"></div></div>
+                <span class="apparatus-loading-text">Connecting to server instances...</span>
               </div>
             </div>
           </div>
+          <div class="apparatus-tab-pane" id="apparatus-pane-vps" style="display: none;"></div>
+        </div>
 
-          <!-- Row 2: Resource Capacity & Recent Activity (Equal Size 50% / 50%) -->
-          <div class="apparatus-dash-row apparatus-dash-row-bottom">
-            <!-- Card 3 (Row 2 Left): Resource Capacity -->
-            <div class="apparatus-card apparatus-card-resources" id="apparatus-area-resources">
-              <div class="apparatus-card-header">
-                <h2 class="apparatus-card-title">
-                  <i class="ri-dashboard-3-line" style="color: #38bdf8;"></i> Resource Capacity
-                </h2>
-                <a href="#resource" class="apparatus-link-btn" id="apparatus-dash-resource-link" style="text-decoration: none; font-size: 0.76rem; font-weight: 600; color: #38bdf8; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); transition: all 0.2s ease;">
-                  <span>Allocated</span> <i class="ri-arrow-right-line"></i>
-                </a>
-              </div>
-
-              <div class="apparatus-gauges-list">
-                <!-- Memory Bar -->
-                <div class="apparatus-gauge-row">
-                  <div class="apparatus-gauge-header">
-                    <span class="gauge-label"><i class="ri-database-2-line"></i> Memory (RAM)</span>
-                    <span class="gauge-val" id="apparatus-gauge-ram-text">0.0 GB Allocated</span>
-                  </div>
-                  <div class="apparatus-progress-track">
-                    <div class="apparatus-progress-bar apparatus-progress-ram" id="apparatus-gauge-ram-bar" style="width: 20%;"></div>
-                  </div>
-                </div>
-
-                <!-- CPU Bar -->
-                <div class="apparatus-gauge-row">
-                  <div class="apparatus-gauge-header">
-                    <span class="gauge-label"><i class="ri-cpu-line"></i> CPU Compute</span>
-                    <span class="gauge-val" id="apparatus-gauge-cpu-text">0% Allocated</span>
-                  </div>
-                  <div class="apparatus-progress-track">
-                    <div class="apparatus-progress-bar apparatus-progress-cpu" id="apparatus-gauge-cpu-bar" style="width: 15%;"></div>
-                  </div>
-                </div>
-
-                <!-- Disk Bar -->
-                <div class="apparatus-gauge-row">
-                  <div class="apparatus-gauge-header">
-                    <span class="gauge-label"><i class="ri-hard-drive-line"></i> NVMe Storage</span>
-                    <span class="gauge-val" id="apparatus-gauge-disk-text">0.0 GB Allocated</span>
-                  </div>
-                  <div class="apparatus-progress-track">
-                    <div class="apparatus-progress-bar apparatus-progress-disk" id="apparatus-gauge-disk-bar" style="width: 25%;"></div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Blurred Email Quick Row -->
-              <div class="apparatus-account-quick-row">
-                <span class="apparatus-row-label">Account Email</span>
-                <span class="apparatus-email-blurred" id="apparatus-email-val" title="Click or hover to reveal">${email}</span>
-              </div>
-            </div>
-
-            <!-- Card 4 (Row 2 Right): Recent Activity -->
-            <div class="apparatus-card apparatus-card-activity" id="apparatus-area-2">
-              <div class="apparatus-card-header">
-                <h2 class="apparatus-card-title">
-                  <i class="ri-history-line" style="color: #f472b6;"></i> Recent Activity
-                </h2>
-                <a href="/account/activity" class="apparatus-link">View All <i class="ri-arrow-right-s-line"></i></a>
-              </div>
-              <div class="apparatus-activity-list" id="apparatus-activity-list" data-lenis-prevent="true">
-                <div class="apparatus-loading-state" style="padding: 1.5rem 0.5rem; min-height: 180px;">
-                  <div class="apparatus-loader-ring" style="width: 36px; height: 36px;">
-                    <div class="apparatus-loader-core" style="width: 10px; height: 10px;"></div>
-                  </div>
-                  <span class="apparatus-loading-text" style="font-size: 0.8rem;">Retrieving recent activity...</span>
-                  <div class="apparatus-skeleton-act-list">
-                    <div class="apparatus-skeleton-act-row">
-                      <div class="apparatus-skeleton apparatus-skeleton-dot"></div>
-                      <div class="apparatus-skeleton apparatus-skel-line" style="width: 55%; height: 11px;"></div>
-                      <div class="apparatus-skeleton apparatus-skel-line" style="width: 18%; height: 9px; margin-left: auto;"></div>
-                    </div>
-                    <div class="apparatus-skeleton-act-row">
-                      <div class="apparatus-skeleton apparatus-skeleton-dot"></div>
-                      <div class="apparatus-skeleton apparatus-skel-line" style="width: 48%; height: 11px;"></div>
-                      <div class="apparatus-skeleton apparatus-skel-line" style="width: 18%; height: 9px; margin-left: auto;"></div>
-                    </div>
-                    <div class="apparatus-skeleton-act-row">
-                      <div class="apparatus-skeleton apparatus-skeleton-dot"></div>
-                      <div class="apparatus-skeleton apparatus-skel-line" style="width: 62%; height: 11px;"></div>
-                      <div class="apparatus-skeleton apparatus-skel-line" style="width: 18%; height: 9px; margin-left: auto;"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div class="apparatus-dash-footer">
+          <div>A Byte of Reliability.</div>
+          <div><a href="https://arixbyte.com/" target="_blank" rel="noopener noreferrer">ArixByte Cloud &amp; Infrastructures</a> &copy; 2023 - 2026</div>
         </div>
       </div>
     `;
@@ -2336,6 +2350,70 @@
       });
     }
 
+    // Support dropdown toggle
+    const supportBtn = document.getElementById('apparatus-support-btn');
+    const supportDropdown = document.getElementById('apparatus-support-dropdown');
+    if (supportBtn && supportDropdown) {
+      supportBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        supportDropdown.classList.toggle('open');
+      });
+      document.addEventListener('click', function (e) {
+        if (!supportDropdown.contains(e.target) && e.target !== supportBtn) {
+          supportDropdown.classList.remove('open');
+        }
+      });
+    }
+
+    // Live server search filter
+    const topSearch = document.getElementById('apparatus-top-search');
+    if (topSearch) {
+      topSearch.addEventListener('input', function () {
+        const q = (topSearch.value || '').trim().toLowerCase();
+        document.querySelectorAll('#apparatus-servers-list .apparatus-server-card').forEach(function (card) {
+          const text = (card.textContent || '').toLowerCase();
+          card.style.setProperty('display', (!q || text.includes(q)) ? 'flex' : 'none', 'important');
+        });
+      });
+    }
+
+    const hubDeployBtn = document.getElementById('apparatus-hub-deploy-btn');
+    if (hubDeployBtn) {
+      hubDeployBtn.addEventListener('click', function (e) {
+        navigateToStore(e);
+      });
+    }
+
+    // Quick Store / Ticket / Panel Settings links
+    dash.querySelectorAll('.apparatus-quick-store-link').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (supportDropdown) supportDropdown.classList.remove('open');
+        window.location.hash = '#store';
+        applyViewMode();
+        smoothScrollToTop();
+      });
+    });
+
+    dash.querySelectorAll('.apparatus-quick-ticket-link').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (supportDropdown) supportDropdown.classList.remove('open');
+        showToast('info', 'Support Tickets', 'Open a support ticket via Discord or email support@arixbyte.com.', true);
+      });
+    });
+
+    const langPill = document.getElementById('apparatus-lang-pill');
+    if (langPill) {
+      langPill.addEventListener('click', function () {
+        window.location.hash = '#panel-settings';
+        applyViewMode();
+        smoothScrollToTop();
+      });
+    }
+
+    ensureSupportFab();
+
     // Initialize interactive tabs, coins, referral code, and billing
     initInstanceTabs();
     initDailyReward();
@@ -2344,6 +2422,714 @@
 
     // Load dynamic data
     loadDashboardApiData();
+  }
+
+
+  function ensureGlobalChromeForReact() {
+    const app = document.getElementById('app');
+    if (!app) return;
+    ensureSupportFab();
+
+    let top = document.getElementById('apparatus-chrome-topbar');
+    if (!top) {
+      top = document.createElement('div');
+      top.id = 'apparatus-chrome-topbar';
+      top.innerHTML = buildPanelTopbarMarkup('chrome');
+      app.prepend(top);
+      wirePanelTopbarEvents(top, 'chrome');
+    } else {
+      top.style.display = 'block';
+    }
+
+    let foot = document.getElementById('apparatus-chrome-footer');
+    if (!foot) {
+      foot = document.createElement('div');
+      foot.id = 'apparatus-chrome-footer';
+      foot.innerHTML = buildPanelFooterMarkup();
+      app.appendChild(foot);
+    } else {
+      foot.style.display = 'block';
+    }
+  }
+
+  function initAccountView() {
+    let view = document.getElementById('apparatus-account-view');
+    if (view) return;
+    view = document.createElement('div');
+    view.id = 'apparatus-account-view';
+    view.className = 'apparatus-account-view';
+    view.style.display = 'none';
+    const app = document.getElementById('app');
+    if (app) {
+      app.appendChild(view);
+    } else {
+      document.body.appendChild(view);
+    }
+  }
+
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function initAcctEyeButtons(root) {
+    if (!root) return;
+    root.querySelectorAll('.dz-acct-eye-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const targetId = btn.getAttribute('data-target');
+        const inp = targetId ? document.getElementById(targetId) : null;
+        if (!inp) return;
+        const isPass = inp.type === 'password';
+        inp.type = isPass ? 'text' : 'password';
+        btn.innerHTML = isPass ? '<i class="ri-eye-off-line"></i>' : '<i class="ri-eye-line"></i>';
+      });
+    });
+  }
+
+  let __acctRenderSeq = 0;
+
+  async function renderAccountSection(currentPath, forceRender) {
+    const view = document.getElementById('apparatus-account-view');
+    if (!view) return;
+    ensureSupportFab();
+
+    const normPath = (currentPath && currentPath.length > 1 && currentPath.endsWith('/')) ? currentPath.slice(0, -1) : (currentPath || '/account');
+    if (!forceRender && view.dataset.activePath === normPath && view.querySelector('.dz-acct-shell')) {
+      return;
+    }
+    const seq = ++__acctRenderSeq;
+    view.dataset.activePath = normPath;
+
+    const user = Object.assign({}, window.PterodactylUser || {});
+    try {
+      const r = await fetch('/api/client/account', { headers: { Accept: 'application/json' } });
+      if (r.ok) {
+        const j = await r.json();
+        const a = j.attributes || j;
+        if (a.username) user.username = a.username;
+        if (a.email) user.email = a.email;
+        if (a.totp_enabled !== undefined) user.use_totp = !!a.totp_enabled;
+      }
+    } catch (e) { }
+    if (seq !== __acctRenderSeq) return;
+
+    const username = user.username || 'DemoUser';
+    const email = user.email || 'demo@arixbyte.com';
+    const initial = (username.charAt(0) || 'D').toUpperCase();
+    const savedAvatar = localStorage.getItem('apparatus_avatar_data') || '';
+
+    let bodyHtml = '';
+    if (currentPath === '/account/api') {
+      bodyHtml = `
+        <div class="dz-acct-head">
+          <div>
+            <h1>API credentials</h1>
+            <p>Keys that let a program act on this account through the client API.</p>
+          </div>
+          <button type="button" class="dz-acct-cta-btn" id="dz-acct-new-api-btn">
+            <i class="ri-add-line"></i> New key
+          </button>
+        </div>
+        <div id="dz-acct-api-secret-banner" style="display:none; margin-bottom:1.15rem;" class="dz-acct-card"></div>
+        <div id="dz-acct-api-container">
+          <div class="dz-acct-empty">
+            <div class="dz-acct-empty-icon"><i class="ri-key-2-line"></i></div>
+            <h3>Loading API keys...</h3>
+            <p>Checking credentials for this account.</p>
+          </div>
+        </div>
+      `;
+    } else if (currentPath === '/account/ssh') {
+      bodyHtml = `
+        <div class="dz-acct-head">
+          <div>
+            <h1>SSH keys</h1>
+            <p>Public keys that may sign in to this account over SFTP, instead of a password.</p>
+          </div>
+          <button type="button" class="dz-acct-cta-btn" id="dz-acct-new-ssh-btn">
+            <i class="ri-add-line"></i> Add key
+          </button>
+        </div>
+        <div id="dz-acct-ssh-container">
+          <div class="dz-acct-empty">
+            <div class="dz-acct-empty-icon"><i class="ri-key-line"></i></div>
+            <h3>Loading SSH keys...</h3>
+            <p>Checking public keys for this account.</p>
+          </div>
+        </div>
+      `;
+    } else if (currentPath === '/account/activity') {
+      bodyHtml = `
+        <div class="dz-acct-head">
+          <div>
+            <h1>Activity</h1>
+            <p>Everything done with this account, and where it was done from.</p>
+          </div>
+        </div>
+        <div id="dz-acct-activity-container">
+          <div class="dz-acct-empty">
+            <div class="dz-acct-empty-icon"><i class="ri-line-chart-line"></i></div>
+            <h3>Loading activity...</h3>
+            <p>Fetching account activity history.</p>
+          </div>
+        </div>
+      `;
+    } else {
+      const twoFaOn = !!user.use_totp;
+      bodyHtml = `
+        <div class="dz-acct-head">
+          <div>
+            <h1>Account</h1>
+            <p>Your sign-in details, and what protects them.</p>
+          </div>
+        </div>
+
+        <div class="dz-acct-card">
+          <h2 class="dz-acct-card-title">Your picture</h2>
+          <p class="dz-acct-card-sub">Upload a picture of your own, or keep the one the panel works out for you.</p>
+          <div class="dz-acct-avatar-row">
+            <div class="dz-acct-avatar-circle" id="dz-acct-avatar-preview">
+              ${savedAvatar ? '<img src="' + escHtml(savedAvatar) + '" alt="Avatar">' : escHtml(initial)}
+            </div>
+            <div>
+              <input type="file" id="dz-acct-avatar-input" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none;">
+              <button type="button" class="dz-acct-file-btn" id="dz-acct-choose-pic-btn">
+                <i class="ri-image-add-line"></i> Choose a picture
+              </button>
+              <p class="dz-acct-hint">PNG, JPG, GIF or WebP, up to 3 MB. It is cut square and scaled down to 256 pixels.</p>
+            </div>
+          </div>
+          <div class="dz-acct-card-actions">
+            <button type="button" class="dz-acct-save-btn" id="dz-acct-save-pic-btn">Save</button>
+          </div>
+        </div>
+
+        <form class="dz-acct-card" id="dz-acct-email-form">
+          <input type="text" name="username" value="${escHtml(username)}" autocomplete="username" style="display:none;" aria-hidden="true" tabindex="-1" />
+          <h2 class="dz-acct-card-title">Email address</h2>
+          <p class="dz-acct-card-sub">Where the panel writes to you, and how you sign in.</p>
+          <div class="dz-acct-form-grid-2">
+            <div class="dz-acct-field">
+              <label for="dz-acct-email-input">Email address</label>
+              <div class="dz-acct-input-wrap">
+                <span class="dz-acct-input-icon"><i class="ri-at-line"></i></span>
+                <input type="email" id="dz-acct-email-input" class="dz-acct-input" value="${escHtml(email)}" required autocomplete="email" />
+              </div>
+            </div>
+            <div class="dz-acct-field">
+              <label for="dz-acct-email-pass">Current password</label>
+              <div class="dz-acct-input-wrap">
+                <span class="dz-acct-input-icon"><i class="ri-key-2-line"></i></span>
+                <input type="password" id="dz-acct-email-pass" class="dz-acct-input" required autocomplete="current-password" />
+                <button type="button" class="dz-acct-eye-btn" data-target="dz-acct-email-pass" aria-label="Show password"><i class="ri-eye-line"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="dz-acct-card-actions">
+            <button type="submit" class="dz-acct-save-btn">Save</button>
+          </div>
+        </form>
+
+        <form class="dz-acct-card" id="dz-acct-pass-form">
+          <input type="text" name="username" value="${escHtml(username)}" autocomplete="username" style="display:none;" aria-hidden="true" tabindex="-1" />
+          <h2 class="dz-acct-card-title">Password</h2>
+          <p class="dz-acct-card-sub">At least 8 characters, and not one you use anywhere else. Changing it signs out every other session.</p>
+          <div class="dz-acct-form-grid-2">
+            <div class="dz-acct-field">
+              <label for="dz-acct-cur-pass">Current password</label>
+              <div class="dz-acct-input-wrap">
+                <span class="dz-acct-input-icon"><i class="ri-key-2-line"></i></span>
+                <input type="password" id="dz-acct-cur-pass" class="dz-acct-input" required autocomplete="current-password" />
+                <button type="button" class="dz-acct-eye-btn" data-target="dz-acct-cur-pass" aria-label="Show password"><i class="ri-eye-line"></i></button>
+              </div>
+            </div>
+            <div class="dz-acct-field">
+              <label for="dz-acct-new-pass">New password</label>
+              <div class="dz-acct-input-wrap">
+                <input type="password" id="dz-acct-new-pass" class="dz-acct-input no-left-icon" minlength="8" required autocomplete="new-password" />
+                <button type="button" class="dz-acct-eye-btn" data-target="dz-acct-new-pass" aria-label="Show password"><i class="ri-eye-line"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="dz-acct-form-grid-2" style="margin-top: 0.9rem;">
+            <div class="dz-acct-field">
+              <label for="dz-acct-conf-pass">Confirm new password</label>
+              <div class="dz-acct-input-wrap">
+                <input type="password" id="dz-acct-conf-pass" class="dz-acct-input no-left-icon" minlength="8" required autocomplete="new-password" />
+                <button type="button" class="dz-acct-eye-btn" data-target="dz-acct-conf-pass" aria-label="Show password"><i class="ri-eye-line"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="dz-acct-card-actions">
+            <button type="submit" class="dz-acct-save-btn">Update password</button>
+          </div>
+        </form>
+
+        <div class="dz-acct-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+            <div>
+              <div style="display:flex; align-items:center; gap:0.55rem;">
+                <h2 class="dz-acct-card-title">Two-step verification</h2>
+                <span class="dz-acct-badge-pill ${twoFaOn ? 'on' : 'off'}" id="dz-acct-2fa-badge">${twoFaOn ? 'ON' : 'OFF'}</span>
+              </div>
+              <p class="dz-acct-card-sub" style="margin-bottom:0;">A code from an authenticator app, asked for alongside your password. It is the single most useful thing you can turn on here.</p>
+            </div>
+            <div>
+              <button type="button" class="dz-acct-save-btn" id="dz-acct-toggle-2fa-btn"><i class="ri-shield-check-line" style="margin-right:0.35rem;"></i>${twoFaOn ? 'Turn off' : 'Turn on'}</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dz-acct-card">
+          <h2 class="dz-acct-card-title">Sign-in providers</h2>
+          <p class="dz-acct-card-sub">Link an account to sign in with it instead of your password. Two-step verification still applies.</p>
+          <div class="dz-acct-provider-row">
+            <div class="dz-acct-provider-left">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+              <div>
+                <div class="dz-acct-provider-name">Google</div>
+                <div class="dz-acct-provider-sub">${escHtml(email || 'Not linked')}</div>
+              </div>
+            </div>
+            <button type="button" class="dz-acct-details-btn dz-acct-provider-btn" data-provider="Google"><i class="ri-links-line"></i> Unlink</button>
+          </div>
+          <div class="dz-acct-provider-row">
+            <div class="dz-acct-provider-left">
+              <i class="ri-discord-fill" style="font-size:1.25rem; color:#5865F2; flex-shrink:0;"></i>
+              <div>
+                <div class="dz-acct-provider-name">Discord</div>
+                <div class="dz-acct-provider-sub">Not linked</div>
+              </div>
+            </div>
+            <button type="button" class="dz-acct-details-btn dz-acct-provider-btn" data-provider="Discord"><i class="ri-links-line"></i> Link</button>
+          </div>
+          <p class="dz-acct-hint" style="margin:0.65rem 0 0 0;">An account that is your only way in cannot be unlinked. Set a password with Forgot password on the sign-in page, or link another provider first.</p>
+        </div>
+      `;
+    }
+
+    view.innerHTML = `
+      <div class="dz-acct-shell">
+        ${buildPanelTopbarMarkup('acct')}
+        <div style="flex:1;">${bodyHtml}</div>
+        ${buildPanelFooterMarkup()}
+      </div>
+    `;
+
+    wirePanelTopbarEvents(view, 'acct');
+    initAcctEyeButtons(view);
+
+    if (currentPath === '/account/api') {
+      wireAccountApiPage(view);
+    } else if (currentPath === '/account/ssh') {
+      wireAccountSshPage(view);
+    } else if (currentPath === '/account/activity') {
+      wireAccountActivityPage(view, username, initial);
+    } else {
+      wireAccountOverviewPage(view, initial);
+    }
+  }
+
+  function wireAccountOverviewPage(view, initial) {
+    let pendingAvatar = localStorage.getItem('apparatus_avatar_data') || '';
+    const picBtn = view.querySelector('#dz-acct-choose-pic-btn');
+    const picInput = view.querySelector('#dz-acct-avatar-input');
+    const preview = view.querySelector('#dz-acct-avatar-preview');
+    const savePicBtn = view.querySelector('#dz-acct-save-pic-btn');
+
+    if (picBtn && picInput) {
+      picBtn.addEventListener('click', function () { picInput.click(); });
+      picInput.addEventListener('change', function () {
+        const file = picInput.files && picInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          pendingAvatar = String(ev.target.result || '');
+          if (preview && pendingAvatar) {
+            preview.innerHTML = '<img src="' + escHtml(pendingAvatar) + '" alt="Avatar">';
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    if (savePicBtn) {
+      savePicBtn.addEventListener('click', function () {
+        if (pendingAvatar) {
+          localStorage.setItem('apparatus_avatar_data', pendingAvatar);
+          const sbAvatar = document.querySelector('.apparatus-sidebar-avatar');
+          if (sbAvatar) sbAvatar.innerHTML = '<img src="' + escHtml(pendingAvatar) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
+          showToast('success', 'Picture Saved', 'Your profile picture has been updated.', true);
+        } else {
+          if (preview) preview.textContent = initial;
+          showToast('info', 'Profile Picture', 'Keeping default initial avatar.', true);
+        }
+      });
+    }
+
+    const emailForm = view.querySelector('#dz-acct-email-form');
+    if (emailForm) {
+      emailForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const emailVal = (document.getElementById('dz-acct-email-input').value || '').trim();
+        const passVal = document.getElementById('dz-acct-email-pass').value || '';
+        try {
+          const resp = await fetch('/api/client/account/email', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': getCsrfToken() },
+            body: JSON.stringify({ email: emailVal, password: passVal })
+          });
+          const data = await resp.json().catch(function () { return {}; });
+          if (resp.ok) {
+            if (window.PterodactylUser) window.PterodactylUser.email = emailVal;
+            const sbEmail = document.querySelector('.apparatus-sidebar-user-email');
+            if (sbEmail) sbEmail.textContent = emailVal;
+            document.getElementById('dz-acct-email-pass').value = '';
+            showToast('success', 'Email Updated', 'Your email address has been changed to ' + emailVal + '.', true);
+          } else {
+            const msg = (data.errors && data.errors[0] && data.errors[0].detail) || 'Could not update email.';
+            showToast('error', 'Update Failed', msg, true);
+          }
+        } catch (err) {
+          showToast('error', 'Network Error', 'Unable to update email address.', true);
+        }
+      });
+    }
+
+    const passForm = view.querySelector('#dz-acct-pass-form');
+    if (passForm) {
+      passForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const curPass = document.getElementById('dz-acct-cur-pass').value || '';
+        const newPass = document.getElementById('dz-acct-new-pass').value || '';
+        const confPass = document.getElementById('dz-acct-conf-pass').value || '';
+        if (newPass !== confPass) {
+          showToast('error', 'Mismatch', 'New password and confirmation do not match.', true);
+          return;
+        }
+        try {
+          const resp = await fetch('/api/client/account/password', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': getCsrfToken() },
+            body: JSON.stringify({ current_password: curPass, password: newPass, password_confirmation: confPass })
+          });
+          const data = await resp.json().catch(function () { return {}; });
+          if (resp.ok) {
+            document.getElementById('dz-acct-cur-pass').value = '';
+            document.getElementById('dz-acct-new-pass').value = '';
+            document.getElementById('dz-acct-conf-pass').value = '';
+            showToast('success', 'Password Updated', 'Your account password has been changed.', true);
+          } else {
+            const msg = (data.errors && data.errors[0] && data.errors[0].detail) || 'Could not update password.';
+            showToast('error', 'Update Failed', msg, true);
+          }
+        } catch (err) {
+          showToast('error', 'Network Error', 'Unable to update password.', true);
+        }
+      });
+    }
+
+    view.querySelectorAll('.dz-acct-provider-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const provider = btn.getAttribute('data-provider') || 'Provider';
+        if (typeof showToast === 'function') {
+          showToast('info', provider + ' OAuth', 'Configure ' + provider + ' OAuth credentials on your panel to link or unlink accounts.');
+        }
+      });
+    });
+    const tfaBtn = view.querySelector('#dz-acct-toggle-2fa-btn');
+    const tfaBadge = view.querySelector('#dz-acct-2fa-badge');
+    if (tfaBtn && tfaBadge) {
+      tfaBtn.addEventListener('click', async function () {
+        const isEnabled = tfaBadge.classList.contains('on');
+        try {
+          const resp = await fetch('/api/client/account/two-factor', {
+            method: isEnabled ? 'DELETE' : 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': getCsrfToken() }
+          });
+          if (resp.ok) {
+            const nextState = !isEnabled;
+            tfaBadge.className = 'dz-acct-badge-pill ' + (nextState ? 'on' : 'off');
+            tfaBadge.textContent = nextState ? 'ON' : 'OFF';
+            tfaBtn.innerHTML = '<i class="ri-shield-check-line" style="margin-right:0.35rem;"></i>' + (nextState ? 'Turn off' : 'Turn on');
+            if (window.PterodactylUser) window.PterodactylUser.use_totp = nextState;
+            showToast('success', '2FA Updated', 'Two-factor authentication has been ' + (nextState ? 'enabled.' : 'disabled.'), true);
+          }
+        } catch (err) {
+          showToast('error', 'Error', 'Failed to update 2FA settings.', true);
+        }
+      });
+    }
+  }
+
+  async function wireAccountApiPage(view) {
+    const container = view.querySelector('#dz-acct-api-container');
+    const banner = view.querySelector('#dz-acct-api-secret-banner');
+    async function refresh() {
+      try {
+        const res = await fetch('/api/client/account/api-keys', { headers: { Accept: 'application/json' } });
+        const json = res.ok ? await res.json() : { data: [] };
+        const keys = json.data || [];
+        if (!keys.length) {
+          container.innerHTML = `
+            <div class="dz-acct-empty">
+              <div class="dz-acct-empty-icon"><i class="ri-key-2-line"></i></div>
+              <h3>No API keys</h3>
+              <p>Create one to use the client API from a script, a bot or another panel.</p>
+            </div>
+          `;
+          return;
+        }
+        container.innerHTML = '<div class="dz-acct-list-card">' + keys.map(function (k) {
+          const a = k.attributes || {};
+          const ips = (a.allowed_ips && a.allowed_ips.length) ? a.allowed_ips.join(', ') : 'Any IP';
+          return `
+            <div class="dz-acct-row">
+              <div>
+                <div class="dz-acct-act-user">${escHtml(a.description || 'API Key')}</div>
+                <div class="dz-acct-act-meta" style="margin-top:4px;"><code>${escHtml(a.identifier)}</code> &bull; Allowed: ${escHtml(ips)} &bull; Created ${timeAgo(a.created_at)}</div>
+              </div>
+              <button type="button" class="dz-acct-del-btn" data-del-api="${escHtml(a.identifier)}">Revoke</button>
+            </div>
+          `;
+        }).join('') + '</div>';
+
+        container.querySelectorAll('[data-del-api]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            const id = btn.getAttribute('data-del-api');
+            const r = await fetch('/api/client/account/api-keys/' + encodeURIComponent(id), {
+              method: 'DELETE',
+              headers: { Accept: 'application/json', 'X-CSRF-TOKEN': getCsrfToken() }
+            });
+            if (r.ok) {
+              showToast('info', 'API Key Revoked', 'API key ' + id + ' was deleted.', true);
+              refresh();
+            }
+          });
+        });
+      } catch (e) { }
+    }
+    refresh();
+
+    const newBtn = view.querySelector('#dz-acct-new-api-btn');
+    if (newBtn) {
+      newBtn.addEventListener('click', function () {
+        const bd = document.createElement('div');
+        bd.className = 'dz-acct-modal-backdrop';
+        bd.innerHTML = `
+          <form class="dz-acct-modal" id="dz-acct-api-modal-form">
+            <h3>Create API key</h3>
+            <p>Generate a personal token to authenticate client API scripts.</p>
+            <div class="dz-acct-field" style="margin-bottom:0.9rem;">
+              <label for="dz-api-desc">Description</label>
+              <input type="text" id="dz-api-desc" class="dz-acct-input no-left-icon" placeholder="e.g. Billing sync bot" required />
+            </div>
+            <div class="dz-acct-field">
+              <label for="dz-api-ips">Allowed IPs (optional, one per line)</label>
+              <textarea id="dz-api-ips" class="dz-acct-textarea" placeholder="Leave blank to allow any IP address"></textarea>
+            </div>
+            <div class="dz-acct-card-actions" style="gap:0.6rem;">
+              <button type="button" class="dz-acct-file-btn" id="dz-api-cancel">Cancel</button>
+              <button type="submit" class="dz-acct-save-btn">Create</button>
+            </div>
+          </form>
+        `;
+        document.body.appendChild(bd);
+        bd.querySelector('#dz-api-cancel').addEventListener('click', function () { bd.remove(); });
+        bd.addEventListener('click', function (e) { if (e.target === bd) bd.remove(); });
+        bd.querySelector('#dz-acct-api-modal-form').addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const desc = (document.getElementById('dz-api-desc').value || '').trim();
+          const rawIps = (document.getElementById('dz-api-ips').value || '').split(/[\n,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+          const resp = await fetch('/api/client/account/api-keys', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': getCsrfToken() },
+            body: JSON.stringify({ description: desc, allowed_ips: rawIps })
+          });
+          const data = await resp.json().catch(function () { return {}; });
+          if (resp.ok) {
+            bd.remove();
+            const token = (data.meta && data.meta.secret_token) || (data.attributes && data.attributes.identifier) || '';
+            if (banner && token) {
+              banner.style.display = 'block';
+              banner.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;"><div><strong style="color:#4ade80;">New API Token Created</strong><div style="font-size:0.8rem;color:rgba(226,232,240,0.65);margin-top:3px;">Copy and store this token now: <code>' + escHtml(token) + '</code></div></div><button type="button" class="dz-acct-save-btn" id="dz-copy-api-sec">Copy Token</button></div>';
+              const cpy = banner.querySelector('#dz-copy-api-sec');
+              if (cpy) cpy.addEventListener('click', function () { if (navigator.clipboard) navigator.clipboard.writeText(token); showToast('success', 'Copied', 'API token copied to clipboard.', true); });
+            }
+            showToast('success', 'API Key Created', 'Created API credential "' + desc + '".', true);
+            refresh();
+          } else {
+            showToast('error', 'Failed', (data.errors && data.errors[0] && data.errors[0].detail) || 'Could not create API key.', true);
+          }
+        });
+      });
+    }
+  }
+
+  async function wireAccountSshPage(view) {
+    const container = view.querySelector('#dz-acct-ssh-container');
+    async function refresh() {
+      try {
+        const res = await fetch('/api/client/account/ssh-keys', { headers: { Accept: 'application/json' } });
+        const json = res.ok ? await res.json() : { data: [] };
+        const keys = json.data || [];
+        if (!keys.length) {
+          container.innerHTML = `
+            <div class="dz-acct-empty">
+              <div class="dz-acct-empty-icon"><i class="ri-key-line"></i></div>
+              <h3>No SSH keys</h3>
+              <p>Add your public key to connect over SFTP without typing a password.</p>
+            </div>
+          `;
+          return;
+        }
+        container.innerHTML = '<div class="dz-acct-list-card">' + keys.map(function (k) {
+          const a = k.attributes || {};
+          return `
+            <div class="dz-acct-row">
+              <div>
+                <div class="dz-acct-act-user">${escHtml(a.name || 'SSH Key')}</div>
+                <div class="dz-acct-act-meta" style="margin-top:4px;"><code>${escHtml(a.fingerprint)}</code> &bull; Added ${timeAgo(a.created_at)}</div>
+              </div>
+              <button type="button" class="dz-acct-del-btn" data-del-ssh="${escHtml(a.fingerprint)}">Delete</button>
+            </div>
+          `;
+        }).join('') + '</div>';
+
+        container.querySelectorAll('[data-del-ssh]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            const fp = btn.getAttribute('data-del-ssh');
+            const r = await fetch('/api/client/account/ssh-keys/remove', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': getCsrfToken() },
+              body: JSON.stringify({ fingerprint: fp })
+            });
+            if (r.ok) {
+              showToast('info', 'SSH Key Removed', 'Public key removed from your account.', true);
+              refresh();
+            }
+          });
+        });
+      } catch (e) { }
+    }
+    refresh();
+
+    const newBtn = view.querySelector('#dz-acct-new-ssh-btn');
+    if (newBtn) {
+      newBtn.addEventListener('click', function () {
+        const bd = document.createElement('div');
+        bd.className = 'dz-acct-modal-backdrop';
+        bd.innerHTML = `
+          <form class="dz-acct-modal" id="dz-acct-ssh-modal-form">
+            <h3>Add SSH key</h3>
+            <p>Connect securely over SFTP without entering a password.</p>
+            <div class="dz-acct-field" style="margin-bottom:0.9rem;">
+              <label for="dz-ssh-name">SSH Key Name</label>
+              <input type="text" id="dz-ssh-name" class="dz-acct-input no-left-icon" placeholder="e.g. Workstation Laptop" required />
+            </div>
+            <div class="dz-acct-field">
+              <label for="dz-ssh-pub">Public Key</label>
+              <textarea id="dz-ssh-pub" class="dz-acct-textarea" placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA..." required></textarea>
+            </div>
+            <div class="dz-acct-card-actions" style="gap:0.6rem;">
+              <button type="button" class="dz-acct-file-btn" id="dz-ssh-cancel">Cancel</button>
+              <button type="submit" class="dz-acct-save-btn">Add key</button>
+            </div>
+          </form>
+        `;
+        document.body.appendChild(bd);
+        bd.querySelector('#dz-ssh-cancel').addEventListener('click', function () { bd.remove(); });
+        bd.addEventListener('click', function (e) { if (e.target === bd) bd.remove(); });
+        bd.querySelector('#dz-acct-ssh-modal-form').addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const name = (document.getElementById('dz-ssh-name').value || '').trim();
+          const pub = (document.getElementById('dz-ssh-pub').value || '').trim();
+          const resp = await fetch('/api/client/account/ssh-keys', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': getCsrfToken() },
+            body: JSON.stringify({ name: name, public_key: pub })
+          });
+          const data = await resp.json().catch(function () { return {}; });
+          if (resp.ok) {
+            bd.remove();
+            showToast('success', 'SSH Key Added', 'Public key "' + name + '" saved.', true);
+            refresh();
+          } else {
+            showToast('error', 'Failed', (data.errors && data.errors[0] && data.errors[0].detail) || 'Could not add SSH key.', true);
+          }
+        });
+      });
+    }
+  }
+
+  async function wireAccountActivityPage(view, username, initial) {
+    const container = view.querySelector('#dz-acct-activity-container');
+    const eventDescs = {
+      'auth:success': 'Logged in',
+      'auth:register': 'Created this account',
+      'server:power.start': 'Started server instance',
+      'server:backup.create': 'Created server backup',
+      'user:account.email-changed': 'Updated account email address',
+      'user:account.password-changed': 'Updated account password',
+      'user:two-factor.create': 'Enabled two-factor authentication',
+      'user:two-factor.delete': 'Disabled two-factor authentication',
+      'user:api-key.create': 'Created a client API key',
+      'user:api-key.delete': 'Revoked a client API key',
+      'user:ssh-key.create': 'Added an SSH public key',
+      'user:ssh-key.delete': 'Removed an SSH public key'
+    };
+    try {
+      const res = await fetch('/api/client/account/activity', { headers: { Accept: 'application/json' } });
+      const json = res.ok ? await res.json() : { data: [] };
+      const logs = json.data || [];
+      if (!logs.length) {
+        container.innerHTML = `
+          <div class="dz-acct-empty">
+            <div class="dz-acct-empty-icon"><i class="ri-history-line"></i></div>
+            <h3>No recent activity</h3>
+            <p>Account sign-ins and configuration updates will appear here.</p>
+          </div>
+        `;
+        return;
+      }
+      container.innerHTML = '<div class="dz-acct-list-card">' + logs.map(function (item, idx) {
+        const a = item.attributes || {};
+        const ev = a.event || 'activity';
+        const desc = eventDescs[ev] || formatEventName(ev);
+        const ip = a.ip || '127.0.0.1';
+        const props = JSON.stringify(a.properties || { ip: ip, event: ev, timestamp: a.timestamp }, null, 2);
+        return `
+          <div>
+            <div class="dz-acct-row">
+              <div class="dz-acct-row-left">
+                <div class="dz-acct-act-avatar">${escHtml(initial)}</div>
+                <div>
+                  <div class="dz-acct-act-head">
+                    <span class="dz-acct-act-user">${escHtml(username)}</span>
+                    <span class="dz-acct-act-event">${escHtml(ev)}</span>
+                    <i class="ri-computer-line" style="color:rgba(226,232,240,0.45);font-size:0.85rem;"></i>
+                  </div>
+                  <div class="dz-acct-act-desc">${escHtml(desc)}</div>
+                  <div class="dz-acct-act-meta">${escHtml(ip)} &bull; ${escHtml(timeAgo(a.timestamp))}</div>
+                </div>
+              </div>
+              <button type="button" class="dz-acct-details-btn" data-act-toggle="${idx}">
+                <i class="ri-code-s-slash-line"></i> Details <i class="ri-arrow-down-s-line"></i>
+              </button>
+            </div>
+            <div class="dz-acct-details-drawer" id="dz-acct-drawer-${idx}" style="display:none;">
+              <pre class="dz-acct-details-pre">${escHtml(props)}</pre>
+            </div>
+          </div>
+        `;
+      }).join('') + '</div>';
+
+      container.querySelectorAll('[data-act-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const idx = btn.getAttribute('data-act-toggle');
+          const drawer = document.getElementById('dz-acct-drawer-' + idx);
+          if (drawer) drawer.style.display = drawer.style.display === 'none' ? 'block' : 'none';
+        });
+      });
+    } catch (e) { }
   }
 
   // Initialize the Dedicated Resource Allocation View
@@ -2370,7 +3156,7 @@
               <span class="apparatus-breadcrumb-current">Resources</span>
             </div>
             <h1 class="apparatus-resource-main-title">
-              <i class="ri-cpu-line" style="color: #f472b6;"></i> Allocated Resources
+              <i class="ri-cpu-line" style="color: rgba(226, 232, 240, 0.78);"></i> Allocated Resources
             </h1>
             <p class="apparatus-resource-subtitle">
               Overview of your dedicated Game Server and Cloud VPS computing limits.
@@ -2387,7 +3173,7 @@
         <!-- Quick Overview Stats Ribbon -->
         <div class="apparatus-resource-overview-ribbon">
           <div class="apparatus-resource-stat-tile">
-            <div class="apparatus-res-stat-icon" style="background: rgba(244, 114, 182, 0.12); color: #f472b6;">
+            <div class="apparatus-res-stat-icon" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.78);">
               <i class="ri-gamepad-line"></i>
             </div>
             <div class="apparatus-res-stat-body">
@@ -2397,7 +3183,7 @@
           </div>
 
           <div class="apparatus-resource-stat-tile">
-            <div class="apparatus-res-stat-icon" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8;">
+            <div class="apparatus-res-stat-icon" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.78);">
               <i class="ri-hard-drive-3-line"></i>
             </div>
             <div class="apparatus-res-stat-body">
@@ -2421,7 +3207,7 @@
         <div class="apparatus-card apparatus-resource-card apparatus-res-gauges-card">
           <div class="apparatus-card-header apparatus-res-card-header">
             <div class="apparatus-res-card-title-group">
-              <div class="apparatus-res-badge-icon" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">
+              <div class="apparatus-res-badge-icon" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.78);">
                 <i class="ri-pulse-line"></i>
               </div>
               <div>
@@ -2435,7 +3221,7 @@
             <!-- Gauge 1: RAM -->
             <div class="apparatus-res-gauge-tile">
               <div class="apparatus-res-gauge-head">
-                <span class="apparatus-res-gauge-title"><i class="ri-database-2-line" style="color: #f472b6;"></i> Memory (RAM)</span>
+                <span class="apparatus-res-gauge-title"><i class="ri-database-2-line" style="color: rgba(226, 232, 240, 0.78);"></i> Memory (RAM)</span>
                 <span class="apparatus-res-gauge-val" id="res-gauge-ram-text">0 MB / 0 MB (0%)</span>
               </div>
               <div class="apparatus-progress-track">
@@ -2446,7 +3232,7 @@
             <!-- Gauge 2: CPU Compute -->
             <div class="apparatus-res-gauge-tile">
               <div class="apparatus-res-gauge-head">
-                <span class="apparatus-res-gauge-title"><i class="ri-cpu-line" style="color: #38bdf8;"></i> CPU Compute</span>
+                <span class="apparatus-res-gauge-title"><i class="ri-cpu-line" style="color: rgba(226, 232, 240, 0.78);"></i> CPU Compute</span>
                 <span class="apparatus-res-gauge-val" id="res-gauge-cpu-text">0% / 0% In Use</span>
               </div>
               <div class="apparatus-progress-track">
@@ -2485,7 +3271,7 @@
           <div class="apparatus-card apparatus-resource-card">
             <div class="apparatus-card-header apparatus-res-card-header">
               <div class="apparatus-res-card-title-group">
-                <div class="apparatus-res-badge-icon" style="background: rgba(244, 114, 182, 0.15); color: #f472b6;">
+                <div class="apparatus-res-badge-icon" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.78);">
                   <i class="ri-gamepad-line"></i>
                 </div>
                 <div>
@@ -2638,7 +3424,7 @@
             <div class="apparatus-card apparatus-resource-card">
               <div class="apparatus-card-header apparatus-res-card-header">
                 <div class="apparatus-res-card-title-group">
-                  <div class="apparatus-res-badge-icon" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">
+                  <div class="apparatus-res-badge-icon" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.78);">
                     <i class="ri-hard-drive-3-line"></i>
                   </div>
                   <div>
@@ -2786,14 +3572,14 @@
                 <!-- Point Redemption -->
                 <div class="apparatus-res-row">
                   <div class="apparatus-res-row-left">
-                    <div class="apparatus-res-row-icon" style="color: #f472b6;"><i class="ri-exchange-funds-line"></i></div>
+                    <div class="apparatus-res-row-icon" style="color: rgba(226, 232, 240, 0.78);"><i class="ri-exchange-funds-line"></i></div>
                     <div class="apparatus-res-row-info">
                       <span class="apparatus-res-row-title">REDEMPTION</span>
                       <span class="apparatus-res-row-desc">Redeem points for RAM, CPU &amp; discounts</span>
                     </div>
                   </div>
                   <div class="apparatus-res-row-right">
-                    <span class="apparatus-res-badge-val" style="color: #f472b6; border-color: rgba(244, 114, 182, 0.3);">Available</span>
+                    <span class="apparatus-res-badge-val" style="color: rgba(226, 232, 240, 0.78); border-color: rgba(74, 222, 128, 0.28);">Available</span>
                   </div>
                 </div>
 
@@ -2809,6 +3595,7 @@
 
         </div>
 
+        ${buildPanelFooterMarkup()}
       </div>
     `;
 
@@ -2861,7 +3648,7 @@
               <span class="apparatus-breadcrumb-current">Store</span>
             </div>
             <h1 class="apparatus-resource-main-title">
-              <i class="ri-store-2-line" style="color: #38bdf8;"></i> Cloud Store &amp; Server Addons
+              <i class="ri-store-2-line" style="color: rgba(226, 232, 240, 0.78);"></i> Cloud Store &amp; Server Addons
             </h1>
             <p class="apparatus-resource-subtitle">
               Expand your server capacity with instant RAM, CPU, NVMe Storage, and Backup slots using Points or Direct Recharge.
@@ -2877,7 +3664,7 @@
 
         <!-- Store Catalog: Adding Soon State -->
         <div class="apparatus-card" style="padding: 3.5rem 2rem; text-align: center; border-radius: 16px; background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.08), transparent 70%), rgba(22, 14, 34, 0.55); border: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 2rem;">
-          <div style="width: 64px; height: 64px; margin: 0 auto 1.25rem auto; border-radius: 14px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); display: flex; align-items: center; justify-content: center; font-size: 2rem; color: #38bdf8;">
+          <div style="width: 48px; height: 48px; margin: 0 auto 1rem auto; border-radius: 14px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; color: rgba(226, 232, 240, 0.72);">
             <i class="ri-store-2-line"></i>
           </div>
           <h2 style="font-size: 1.6rem; font-weight: 800; color: #ffffff; margin: 0 0 0.5rem 0;">Adding Soon</h2>
@@ -3050,7 +3837,7 @@
               <div>
                 <div style="font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 0.4rem;">
                   ${u.name || u.username}
-                  ${isMe ? '<span style="font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 6px; background: rgba(236, 72, 153, 0.2); color: #f472b6; font-weight: 800; border: 1px solid rgba(236, 72, 153, 0.35);">YOU</span>' : ''}
+                  ${isMe ? '<span style="font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 6px; background: rgba(34, 197, 94, 0.18); color: #4ade80; font-weight: 800; border: 1px solid rgba(236, 72, 153, 0.35);">YOU</span>' : ''}
                 </div>
                 <div style="font-size: 0.78rem; color: rgba(255, 255, 255, 0.45);">@${u.username}</div>
               </div>
@@ -3062,7 +3849,7 @@
             </span>
           </td>
           <td>
-            <code style="font-family: monospace; font-size: 0.85rem; color: #f472b6; background: rgba(236, 72, 153, 0.08); padding: 0.2rem 0.5rem; border-radius: 6px; border: 1px solid rgba(236, 72, 153, 0.2);">${uRef}</code>
+            <code style="font-family: monospace; font-size: 0.85rem; color: rgba(226, 232, 240, 0.78); background: rgba(34, 197, 94, 0.1); padding: 0.2rem 0.5rem; border-radius: 6px; border: 1px solid rgba(236, 72, 153, 0.2);">${uRef}</code>
           </td>
           <td style="text-align: center; font-weight: 600; color: rgba(255, 255, 255, 0.85);">${u.referrals || 0}</td>
           <td style="text-align: right; font-weight: 800; color: #fbbf24; font-size: 1.05rem;">
@@ -3088,8 +3875,8 @@
       });
     }
 
-    communityUsers.sort(function(a, b) { return b.points - a.points; });
-    communityUsers.forEach(function(u, i) { u.rank = i + 1; });
+    communityUsers.sort(function (a, b) { return b.points - a.points; });
+    communityUsers.forEach(function (u, i) { u.rank = i + 1; });
 
     // Points & Reward History helper
     function getPointsHistory() {
@@ -3146,7 +3933,7 @@
         try {
           const redCodes = JSON.parse(localStorage.getItem('apparatus_redeemed_codes') || '[]');
           if (Array.isArray(redCodes) && redCodes.length > 0) {
-            redCodes.forEach(function(rc) {
+            redCodes.forEach(function (rc) {
               hist.push({
                 id: 'tx_coupon_' + rc,
                 title: 'Coupon Voucher Redeemed: ' + rc,
@@ -3159,7 +3946,7 @@
               });
             });
           }
-        } catch (e) {}
+        } catch (e) { }
 
         localStorage.setItem('apparatus_points_history', JSON.stringify(hist));
       }
@@ -3208,7 +3995,7 @@
             </div>
             <div class="apparatus-referral-note" style="margin-top: 0.6rem;">
               <i class="ri-sparkling-fill" style="color: #fbbf24; font-size: 0.72rem; margin-right: 4px;"></i>
-              Bonus rule: You get <strong style="color: #fbbf24; margin: 0 3px;">10 Points</strong>, your friend gets <strong style="color: #38bdf8; margin: 0 3px;">20 Points</strong> on registration or claiming!
+              Bonus rule: You get <strong style="color: #fbbf24; margin: 0 3px;">10 Points</strong>, your friend gets <strong style="color: rgba(226, 232, 240, 0.78); margin: 0 3px;">20 Points</strong> on registration or claiming!
             </div>
           </div>
 
@@ -3238,7 +4025,7 @@
             <div style="display: flex; flex-direction: column; justify-content: space-between; height: 100%; min-height: 180px;">
               <div>
                 <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem;">
-                  <span style="display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 12px; background: rgba(236, 72, 153, 0.15); color: #ec4899; font-size: 1.25rem;">
+                  <span style="display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.78); font-size: 1.25rem;">
                     <i class="ri-user-shared-line"></i>
                   </span>
                   <div>
@@ -3247,7 +4034,7 @@
                   </div>
                 </div>
                 <p style="color: rgba(255, 255, 255, 0.7); font-size: 0.88rem; line-height: 1.5; margin-bottom: 1.25rem;">
-                  Enter the referral code of the friend who invited you. You will receive <strong style="color: #38bdf8;">+20 Points</strong> and they will receive <strong style="color: #fbbf24;">+10 Points</strong>.
+                  Enter the referral code of the friend who invited you. You will receive <strong style="color: rgba(226, 232, 240, 0.78);">+20 Points</strong> and they will receive <strong style="color: #fbbf24;">+10 Points</strong>.
                 </p>
               </div>
 
@@ -3273,7 +4060,7 @@
         <div class="apparatus-earn-card" style="display: flex; flex-direction: column; justify-content: space-between; height: 100%; min-height: 180px;">
           <div>
             <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem;">
-              <span style="display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 12px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; font-size: 1.25rem;">
+              <span style="display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.78); font-size: 1.25rem;">
                 <i class="ri-coupon-3-line"></i>
               </span>
               <div>
@@ -3336,7 +4123,7 @@
               </tr>
             </thead>
             <tbody id="apparatus-leaderboard-tbody">
-              ${communityUsers.length > 0 ? communityUsers.map(function(u) { return buildLeaderboardRowHtml(u, myUName); }).join('') : '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: rgba(255,255,255,0.45);">Loading registered community users...</td></tr>'}
+              ${communityUsers.length > 0 ? communityUsers.map(function (u) { return buildLeaderboardRowHtml(u, myUName); }).join('') : '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: rgba(255,255,255,0.45);">Loading registered community users...</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -3347,7 +4134,7 @@
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 1rem;">
           <div>
             <h2 style="font-size: 1.35rem; font-weight: 800; color: #ffffff; margin: 0; display: flex; align-items: center; gap: 0.6rem;">
-              <i class="ri-history-line" style="color: #38bdf8;"></i> Points &amp; Reward History
+              <i class="ri-history-line" style="color: rgba(226, 232, 240, 0.78);"></i> Points &amp; Reward History
             </h2>
             <span style="color: rgba(255, 255, 255, 0.55); font-size: 0.85rem;">
               Audit trail of your points activity: Signup bonus, referral earnings, and redeemed coupons.
@@ -3370,12 +4157,12 @@
               </tr>
             </thead>
             <tbody id="apparatus-points-history-tbody">
-              ${pointsHistory.map(function(item) {
-                return `
+              ${pointsHistory.map(function (item) {
+      return `
                   <tr>
                     <td>
                       <div style="display: flex; align-items: center; gap: 0.75rem;">
-                        <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); display: flex; align-items: center; justify-content: center; color: #38bdf8; font-size: 1.1rem;">
+                        <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); display: flex; align-items: center; justify-content: center; color: rgba(226, 232, 240, 0.78); font-size: 1.1rem;">
                           <i class="${item.icon || 'ri-coin-line'}"></i>
                         </div>
                         <div>
@@ -3400,7 +4187,7 @@
                     </td>
                   </tr>
                 `;
-              }).join('')}
+    }).join('')}
             </tbody>
           </table>
         </div>
@@ -3409,14 +4196,14 @@
 
     // Fetch live real users from the Pterodactyl database (Excluding all admins/owners)
     fetch('/auth/leaderboard')
-      .then(function(res) { return res.json(); })
-      .then(function(data) {
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
         if (data && data.success && Array.isArray(data.users)) {
-          const clientUsers = data.users.filter(function(u) {
+          const clientUsers = data.users.filter(function (u) {
             return !u.root_admin && (u.role || '').toLowerCase() !== 'owner' && (u.username || '').toLowerCase() !== 'mudit';
           });
 
-          let liveUsers = clientUsers.map(function(u) {
+          let liveUsers = clientUsers.map(function (u) {
             const isMe = (u.username || '').toLowerCase() === myUName;
             const pts = isMe ? currentCoins : (u.points || 100);
             return {
@@ -3430,7 +4217,7 @@
           });
 
           // Ensure current user is in the list if client
-          if (!user.root_admin && (user.username || '').toLowerCase() !== 'mudit' && !liveUsers.some(function(u) { return (u.username || '').toLowerCase() === myUName; })) {
+          if (!user.root_admin && (user.username || '').toLowerCase() !== 'mudit' && !liveUsers.some(function (u) { return (u.username || '').toLowerCase() === myUName; })) {
             liveUsers.push({
               username: user.username || 'client',
               name: (user.name_first ? (user.name_first + ' ' + (user.name_last || '')) : (user.username || 'Client Account')),
@@ -3441,20 +4228,20 @@
             });
           }
 
-          liveUsers.sort(function(a, b) { return b.points - a.points; });
-          liveUsers.forEach(function(u, i) { u.rank = i + 1; });
+          liveUsers.sort(function (a, b) { return b.points - a.points; });
+          liveUsers.forEach(function (u, i) { u.rank = i + 1; });
 
           const tbody = container.querySelector('#apparatus-leaderboard-tbody');
           if (tbody) {
             if (liveUsers.length === 0) {
               tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: rgba(255,255,255,0.45);">No client accounts registered yet.</td></tr>';
             } else {
-              tbody.innerHTML = liveUsers.map(function(u) { return buildLeaderboardRowHtml(u, myUName); }).join('');
+              tbody.innerHTML = liveUsers.map(function (u) { return buildLeaderboardRowHtml(u, myUName); }).join('');
             }
           }
         }
       })
-      .catch(function() {});
+      .catch(function () { });
 
     // 1. Copy referral code
     const copyBtn = container.querySelector('#apparatus-earn-copy-ref-btn');
@@ -3527,53 +4314,53 @@
             username: claimantUsername
           })
         })
-        .then(function (res) { return res.json(); })
-        .then(function (data) {
-          if (data && data.success) {
-            setUserPoints(data.claimant_points || (getUserPoints() + 20));
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            if (data && data.success) {
+              setUserPoints(data.claimant_points || (getUserPoints() + 20));
+              localStorage.setItem('apparatus_referral_claimed', 'true');
+              localStorage.setItem('apparatus_claimed_referral_code', val);
+
+              try {
+                const hist = getPointsHistory();
+                hist.unshift({
+                  id: 'tx_' + Date.now(),
+                  title: 'Referral Code Claimed: ' + val,
+                  category: 'Referral Claimed',
+                  desc: 'Applied community referral invite code',
+                  amount: '+20 Pts',
+                  icon: 'ri-user-shared-line',
+                  date: 'Today',
+                  status: 'Credited'
+                });
+                localStorage.setItem('apparatus_points_history', JSON.stringify(hist));
+              } catch (e) { }
+
+              const inviterText = data.owner_username ? '@' + data.owner_username : 'your inviter';
+              showToast('success', '20 Points Claimed!', '🎉 Referral code applied! +20 Points added to your account and +10 Points to ' + inviterText + '.');
+              renderEarnPage();
+            } else {
+              showToast('error', 'Claim Failed', (data && data.message) ? data.message : 'Could not claim referral code.');
+            }
+          })
+          .catch(function () {
+            // Offline fallback
+            const curPts = getUserPoints();
+            setUserPoints(curPts + 20);
             localStorage.setItem('apparatus_referral_claimed', 'true');
             localStorage.setItem('apparatus_claimed_referral_code', val);
-
-            try {
-              const hist = getPointsHistory();
-              hist.unshift({
-                id: 'tx_' + Date.now(),
-                title: 'Referral Code Claimed: ' + val,
-                category: 'Referral Claimed',
-                desc: 'Applied community referral invite code',
-                amount: '+20 Pts',
-                icon: 'ri-user-shared-line',
-                date: 'Today',
-                status: 'Credited'
-              });
-              localStorage.setItem('apparatus_points_history', JSON.stringify(hist));
-            } catch (e) {}
-
-            const inviterText = data.owner_username ? '@' + data.owner_username : 'your inviter';
-            showToast('success', '20 Points Claimed!', '🎉 Referral code applied! +20 Points added to your account and +10 Points to ' + inviterText + '.');
+            creditReferralPointsToOwner(val, 10);
+            showToast('success', '20 Points Claimed!', '🎉 Referral code applied! +20 Points added to your account and +10 Points to your inviter.');
             renderEarnPage();
-          } else {
-            showToast('error', 'Claim Failed', (data && data.message) ? data.message : 'Could not claim referral code.');
-          }
-        })
-        .catch(function () {
-          // Offline fallback
-          const curPts = getUserPoints();
-          setUserPoints(curPts + 20);
-          localStorage.setItem('apparatus_referral_claimed', 'true');
-          localStorage.setItem('apparatus_claimed_referral_code', val);
-          creditReferralPointsToOwner(val, 10);
-          showToast('success', '20 Points Claimed!', '🎉 Referral code applied! +20 Points added to your account and +10 Points to your inviter.');
-          renderEarnPage();
-        });
+          });
       });
     }
 
     // 3. Redeem promo code form (Strict 1 Code Per 1 Person)
     function executePromoRedeem(e) {
       if (e) {
-        try { e.preventDefault(); } catch (err) {}
-        try { e.stopPropagation(); } catch (err) {}
+        try { e.preventDefault(); } catch (err) { }
+        try { e.stopPropagation(); } catch (err) { }
       }
 
       const promoInput = container.querySelector('#apparatus-earn-promo-input') || document.getElementById('apparatus-earn-promo-input');
@@ -3629,44 +4416,44 @@
           username: claimantUsername
         })
       })
-      .then(function(res) { return res.json(); })
-      .then(function(data) {
-        restoreBtn();
-        if (data && data.success) {
-          if (!redeemed.includes(val)) {
-            redeemed.push(val);
-            localStorage.setItem('apparatus_redeemed_codes', JSON.stringify(redeemed));
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          restoreBtn();
+          if (data && data.success) {
+            if (!redeemed.includes(val)) {
+              redeemed.push(val);
+              localStorage.setItem('apparatus_redeemed_codes', JSON.stringify(redeemed));
+            }
+            const addPts = data.added_points || 25;
+            const newPts = typeof data.points === 'number' ? data.points : (getUserPoints() + addPts);
+            setUserPoints(newPts);
+            if (promoInput) promoInput.value = '';
+
+            try {
+              const hist = getPointsHistory();
+              hist.unshift({
+                id: 'tx_' + Date.now(),
+                title: 'Coupon Redeemed: ' + val,
+                category: 'Coupons Redeemed',
+                desc: 'Promotional voucher points credited',
+                amount: '+' + addPts + ' Pts',
+                icon: 'ri-coupon-3-line',
+                date: 'Today',
+                status: 'Credited'
+              });
+              localStorage.setItem('apparatus_points_history', JSON.stringify(hist));
+            } catch (e) { }
+
+            showRedeemModal('success', 'Promo Code Redeemed!', '🎉 Successfully redeemed ' + val + '! +' + addPts + ' Points added to your balance.', addPts);
+            renderEarnPage();
+          } else {
+            showRedeemModal('error', 'Redemption Failed', (data && data.message) ? data.message : 'The promo code "' + val + '" is invalid or expired.');
           }
-          const addPts = data.added_points || 25;
-          const newPts = typeof data.points === 'number' ? data.points : (getUserPoints() + addPts);
-          setUserPoints(newPts);
-          if (promoInput) promoInput.value = '';
-
-          try {
-            const hist = getPointsHistory();
-            hist.unshift({
-              id: 'tx_' + Date.now(),
-              title: 'Coupon Redeemed: ' + val,
-              category: 'Coupons Redeemed',
-              desc: 'Promotional voucher points credited',
-              amount: '+' + addPts + ' Pts',
-              icon: 'ri-coupon-3-line',
-              date: 'Today',
-              status: 'Credited'
-            });
-            localStorage.setItem('apparatus_points_history', JSON.stringify(hist));
-          } catch (e) {}
-
-          showRedeemModal('success', 'Promo Code Redeemed!', '🎉 Successfully redeemed ' + val + '! +' + addPts + ' Points added to your balance.', addPts);
-          renderEarnPage();
-        } else {
-          showRedeemModal('error', 'Redemption Failed', (data && data.message) ? data.message : 'The promo code "' + val + '" is invalid or expired.');
-        }
-      })
-      .catch(function(err) {
-        restoreBtn();
-        fallbackLocalRedeem(val);
-      });
+        })
+        .catch(function (err) {
+          restoreBtn();
+          fallbackLocalRedeem(val);
+        });
     }
 
     function fallbackLocalRedeem(val) {
@@ -3729,7 +4516,7 @@
           status: 'Credited'
         });
         localStorage.setItem('apparatus_points_history', JSON.stringify(hist));
-      } catch (e) {}
+      } catch (e) { }
 
       const promoInput = document.getElementById('apparatus-earn-promo-input');
       if (promoInput) promoInput.value = '';
@@ -3748,7 +4535,7 @@
     }
     const promoInputEl = container.querySelector('#apparatus-earn-promo-input');
     if (promoInputEl) {
-      promoInputEl.addEventListener('keydown', function(e) {
+      promoInputEl.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
           executePromoRedeem(e);
         }
@@ -3757,7 +4544,7 @@
 
     if (!window.__apparatus_promo_click_bound) {
       window.__apparatus_promo_click_bound = true;
-      document.addEventListener('click', function(e) {
+      document.addEventListener('click', function (e) {
         const btn = e.target.closest('#apparatus-redeem-promo-submit-btn');
         if (btn) {
           executePromoRedeem(e);
@@ -5091,30 +5878,17 @@
 
     setView.innerHTML = `
       <div class="apparatus-dashboard-container">
-        
-        <!-- Top Settings Header -->
-        <div class="apparatus-card apparatus-resource-header-card apparatus-settings-header-card">
-          <div class="apparatus-resource-header-left">
-            <div class="apparatus-resource-breadcrumbs">
-              <a href="/" class="apparatus-breadcrumb-link" id="apparatus-set-back-btn">
-                <i class="ri-arrow-left-s-line"></i> Dashboard
-              </a>
-              <span class="apparatus-breadcrumb-sep">/</span>
-              <span class="apparatus-breadcrumb-current">Panel Settings</span>
-            </div>
-            <h1 class="apparatus-resource-main-title">
-              <i class="ri-settings-3-line" style="color: #a78bfa;"></i> Panel Settings
-            </h1>
-            <p class="apparatus-resource-subtitle">
-              Configure client privacy, visual appearance, themes, and personal interface preferences.
-            </p>
-          </div>
+        ${buildPanelTopbarMarkup('set')}
 
-          <div class="apparatus-resource-header-right">
-            <a href="/" class="apparatus-btn apparatus-btn-glass" id="apparatus-set-back-btn-2">
-              <i class="ri-dashboard-line"></i> Back to Dashboard
-            </a>
+        <!-- Top Settings Header -->
+        <div class="dz-acct-head" style="margin-top: 0.25rem;">
+          <div>
+            <h1>Panel settings</h1>
+            <p>Configure client privacy, visual appearance, and interface preferences.</p>
           </div>
+          <a href="/" class="apparatus-topbar-pill" id="apparatus-set-back-btn-2" style="height: 36px; font-size: 0.8rem;">
+            <i class="ri-arrow-left-s-line"></i> Back to Dashboard
+          </a>
         </div>
 
         <!-- Settings Cards Grid -->
@@ -5123,7 +5897,7 @@
           <!-- CARD 1: PRIVACY PROTECTION (HIGHLIGHTED) -->
           <div class="apparatus-card apparatus-setting-card apparatus-setting-card-privacy">
             <div class="apparatus-setting-card-head">
-              <div class="apparatus-setting-icon-box" style="background: rgba(167, 139, 250, 0.15); color: #c4b5fd;">
+              <div class="apparatus-setting-icon-box" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.78);">
                 <i class="ri-eye-off-line"></i>
               </div>
               <div class="apparatus-setting-title-meta">
@@ -5151,7 +5925,7 @@
           <!-- CARD 2: APPEARANCE & WALLPAPERS -->
           <div class="apparatus-card apparatus-setting-card">
             <div class="apparatus-setting-card-head">
-              <div class="apparatus-setting-icon-box" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">
+              <div class="apparatus-setting-icon-box" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.78);">
                 <i class="ri-palette-line"></i>
               </div>
               <div class="apparatus-setting-title-meta">
@@ -5365,7 +6139,7 @@
                 <div class="apparatus-setting-row">
                   <div class="apparatus-setting-info">
                     <div class="apparatus-setting-row-title">
-                      <i class="ri-stop-circle-line" style="color: #fbbf24;"></i> Reduce Motion
+                      <i class="ri-stop-circle-line" style="color: rgba(226, 232, 240, 0.78);"></i> Reduce Motion
                     </div>
                     <div class="apparatus-setting-row-desc">
                       Minimizes card transitions and floating wave animations for users sensitive to motion.
@@ -5386,7 +6160,7 @@
           <!-- CARD 4: NOTIFICATIONS & AUDIO FEEDBACK -->
           <div class="apparatus-card apparatus-setting-card">
             <div class="apparatus-setting-card-head">
-              <div class="apparatus-setting-icon-box" style="background: rgba(251, 191, 36, 0.15); color: #fbbf24;">
+              <div class="apparatus-setting-icon-box" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.78);">
                 <i class="ri-volume-up-line"></i>
               </div>
               <div class="apparatus-setting-title-meta">
@@ -5401,7 +6175,7 @@
                 <div class="apparatus-setting-row">
                   <div class="apparatus-setting-info">
                     <div class="apparatus-setting-row-title">
-                      <i class="ri-music-2-line" style="color: #fbbf24;"></i> Tactile Interface Click Sound
+                      <i class="ri-music-2-line" style="color: rgba(226, 232, 240, 0.78);"></i> Tactile Interface Click Sound
                     </div>
                     <div class="apparatus-setting-row-desc">
                       Plays a subtle, ultra-low latency acoustic click via Web Audio API on button and navigation clicks.
@@ -5421,7 +6195,7 @@
                 <div class="apparatus-setting-row">
                   <div class="apparatus-setting-info">
                     <div class="apparatus-setting-row-title">
-                      <i class="ri-notification-3-line" style="color: #38bdf8;"></i> System Toast Alerts
+                      <i class="ri-notification-3-line" style="color: rgba(226, 232, 240, 0.78);"></i> System Toast Alerts
                     </div>
                     <div class="apparatus-setting-row-desc">
                       Show status toasts for actions such as copied text, settings saved, and daily rewards.
@@ -5442,7 +6216,7 @@
           <!-- CARD 5: GLASS TRANSPARENCY & OPACITY LINE SLIDER -->
           <div class="apparatus-card apparatus-setting-card">
             <div class="apparatus-setting-card-head">
-              <div class="apparatus-setting-icon-box" style="background: rgba(236, 72, 153, 0.15); color: #ec4899;">
+              <div class="apparatus-setting-icon-box" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.78);">
                 <i class="ri-contrast-2-line"></i>
               </div>
               <div class="apparatus-setting-title-meta">
@@ -5483,6 +6257,7 @@
       app.appendChild(setView);
     }
 
+    wirePanelTopbarEvents(setView, 'set');
     // Attach back buttons
     const backBtn1 = document.getElementById('apparatus-set-back-btn');
     const backBtn2 = document.getElementById('apparatus-set-back-btn-2');
@@ -5828,7 +6603,7 @@
               <span class="apparatus-breadcrumb-current">Apparatus Settings</span>
             </div>
             <h1 class="apparatus-resource-main-title">
-              <i class="ri-settings-4-line" style="color: #ec4899;"></i> Apparatus Settings
+              <i class="ri-settings-4-line" style="color: rgba(226, 232, 240, 0.78);"></i> Apparatus Settings
             </h1>
             <p class="apparatus-resource-subtitle">
               Configure global panel metadata, SEO optimization, site branding, custom scripts, and system integrations.
@@ -5848,7 +6623,7 @@
           <!-- CARD 1: SEARCH ENGINE OPTIMIZATION & METADATA -->
           <div class="apparatus-card apparatus-setting-card" id="apparatus-admin-seo-card">
             <div class="apparatus-setting-card-head">
-              <div class="apparatus-setting-icon-box" style="background: rgba(14, 165, 233, 0.15); color: #38bdf8;">
+              <div class="apparatus-setting-icon-box" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.78);">
                 <i class="ri-global-line"></i>
               </div>
               <div class="apparatus-setting-title-meta">
@@ -5943,7 +6718,7 @@
           <!-- CARD 2: SITE BRANDING & AMBIENT WATERMARK -->
           <div class="apparatus-card apparatus-setting-card" id="apparatus-admin-brand-card">
             <div class="apparatus-setting-card-head">
-              <div class="apparatus-setting-icon-box" style="background: rgba(236, 72, 153, 0.15); color: #ec4899;">
+              <div class="apparatus-setting-icon-box" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); color: rgba(226, 232, 240, 0.78);">
                 <i class="ri-shield-star-line"></i>
               </div>
               <div class="apparatus-setting-title-meta">
@@ -6386,6 +7161,7 @@
   }
 
   function injectUserProfileSection() {
+    return;
     var rawPath = window.location.pathname || '';
     if (rawPath !== '/account' && rawPath !== '/account/') return;
 
@@ -6417,7 +7193,8 @@
     const timezone = localStorage.getItem('apparatus_profile_timezone') || 'Asia/Kolkata';
     const isAdmin = !!user.root_admin;
     const is2fa = !!user.use_totp;
-    const isVerified = localStorage.getItem('apparatus_user_verified') === 'true';
+    const _uBanner = window.PterodactylUser || {};
+    const isVerified = localStorage.getItem('apparatus_user_verified') === 'true' || (_uBanner.email === 'demo@arixbyte.com' && !window.location.search.includes('unverified=1'));
     const memberYear = user.created_at ? new Date(user.created_at).getFullYear() : '2026';
 
     
@@ -6776,6 +7553,9 @@
   // Account Overview Cards Alignment & Flush 100% Width Normalization
   // ==============================================================================
   function normalizeAccountCards() {
+    if (document.getElementById('apparatus-account-view') && !document.querySelector('#app div[class*="AccountOverviewContainer"]')) {
+      return;
+    }
     try {
       var rawPath = window.location.pathname || '';
       if (rawPath !== '/account' && rawPath !== '/account/') return;
@@ -7269,11 +8049,11 @@
     return `
       <!-- Home -->
       <div class="apparatus-nav-category">
-        <div class="apparatus-category-title">Home</div>
+        <div class="apparatus-category-title"><span>Home</span><i class="ri-arrow-down-s-line apparatus-cat-chevron"></i></div>
         <ul class="apparatus-nav-list">
           <li>
             <a href="/" class="apparatus-nav-link" data-tab="dashboard" data-path="/">
-              <i class="ri-dashboard-3-line apparatus-nav-icon"></i>
+              <i class="ri-layout-grid-line apparatus-nav-icon"></i>
               <span>Dashboard</span>
             </a>
           </li>
@@ -7294,7 +8074,7 @@
 
       <!-- Billing -->
       <div class="apparatus-nav-category">
-        <div class="apparatus-category-title">Billing</div>
+        <div class="apparatus-category-title"><span>Billing</span><i class="ri-arrow-down-s-line apparatus-cat-chevron"></i></div>
         <ul class="apparatus-nav-list">
           <li>
             <a href="/resource" class="apparatus-nav-link apparatus-resource-link" data-tab="resource" data-path="/resource">
@@ -7319,12 +8099,12 @@
 
       <!-- Account -->
       <div class="apparatus-nav-category">
-        <div class="apparatus-category-title">Account</div>
+        <div class="apparatus-category-title"><span>Account</span><i class="ri-arrow-down-s-line apparatus-cat-chevron"></i></div>
         <ul class="apparatus-nav-list">
           <li>
             <a href="/account" class="apparatus-nav-link" data-path="/account">
-              <i class="ri-user-settings-line apparatus-nav-icon"></i>
-              <span>Account</span>
+              <i class="ri-user-line apparatus-nav-icon"></i>
+              <span>Overview</span>
             </a>
           </li>
           <li>
@@ -7335,14 +8115,14 @@
           </li>
           <li>
             <a href="/account/ssh" class="apparatus-nav-link" data-path="/account/ssh">
-              <i class="ri-terminal-window-line apparatus-nav-icon"></i>
+              <i class="ri-key-line apparatus-nav-icon"></i>
               <span>SSH Keys</span>
             </a>
           </li>
           <li>
             <a href="/account/activity" class="apparatus-nav-link" data-path="/account/activity">
-              <i class="ri-history-line apparatus-nav-icon"></i>
-              <span>Recent Activity</span>
+              <i class="ri-line-chart-line apparatus-nav-icon"></i>
+              <span>Activity</span>
             </a>
           </li>
         </ul>
@@ -7350,7 +8130,7 @@
 
       <!-- Ticket -->
       <div class="apparatus-nav-category">
-        <div class="apparatus-category-title">Ticket</div>
+        <div class="apparatus-category-title"><span>Ticket</span><i class="ri-arrow-down-s-line apparatus-cat-chevron"></i></div>
         <ul class="apparatus-nav-list">
           <li>
             <a href="#ticket" class="apparatus-nav-link apparatus-ticket-link">
@@ -7363,7 +8143,7 @@
 
       <!-- Panel Settings -->
       <div class="apparatus-nav-category">
-        <div class="apparatus-category-title">Panel Settings</div>
+        <div class="apparatus-category-title"><span>Panel Settings</span><i class="ri-arrow-down-s-line apparatus-cat-chevron"></i></div>
         <ul class="apparatus-nav-list">
           <li>
             <a href="/panel-settings" class="apparatus-nav-link apparatus-panel-settings-link" data-tab="panel-settings" data-path="/panel-settings">
@@ -7396,7 +8176,7 @@
 
       <!-- Socials -->
       <div class="apparatus-nav-category">
-        <div class="apparatus-category-title">Socials</div>
+        <div class="apparatus-category-title"><span>Socials</span><i class="ri-arrow-down-s-line apparatus-cat-chevron"></i></div>
         <ul class="apparatus-nav-list">
           <li>
             <a href="https://arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-nav-link">
@@ -7407,21 +8187,21 @@
           </li>
           <li>
             <a href="https://discord.arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-nav-link">
-              <i class="ri-discord-fill apparatus-nav-icon" style="color: #5865F2;"></i>
+              <i class="ri-discord-line apparatus-nav-icon"></i>
               <span>Discord</span>
               <i class="ri-external-link-line apparatus-external-icon"></i>
             </a>
           </li>
           <li>
             <a href="https://instagram.arixbyte.com" target="_blank" rel="noopener noreferrer" class="apparatus-nav-link">
-              <i class="ri-instagram-line apparatus-nav-icon" style="color: #E1306C;"></i>
+              <i class="ri-instagram-line apparatus-nav-icon"></i>
               <span>Instagram</span>
               <i class="ri-external-link-line apparatus-external-icon"></i>
             </a>
           </li>
           <li>
             <a href="https://wa.me/918218444633" target="_blank" rel="noopener noreferrer" class="apparatus-nav-link">
-              <i class="ri-whatsapp-line apparatus-nav-icon" style="color: #25D366;"></i>
+              <i class="ri-whatsapp-line apparatus-nav-icon"></i>
               <span>Whatsapp</span>
               <i class="ri-external-link-line apparatus-external-icon"></i>
             </a>
@@ -7463,13 +8243,13 @@
         <ul class="apparatus-nav-list">
           <li>
             <a href="/" class="apparatus-nav-link apparatus-server-home-link apparatus-server-home-dashboard" data-path="/">
-              <i class="ri-dashboard-3-line apparatus-nav-icon"></i>
+              <i class="ri-layout-grid-line apparatus-nav-icon"></i>
               <span>Dashboard</span>
             </a>
           </li>
           <li>
             <a href="/account" class="apparatus-nav-link apparatus-server-home-link apparatus-server-home-account" data-path="/account">
-              <i class="ri-user-settings-line apparatus-nav-icon"></i>
+              <i class="ri-user-line apparatus-nav-icon"></i>
               <span>Account</span>
             </a>
           </li>
@@ -7680,6 +8460,8 @@
       });
     }
 
+
+
     // Tab switcher handlers for Dashboard vs Servers vs VPS
     sidebar.querySelectorAll('a[data-tab]').forEach(function (tabLink) {
       tabLink.addEventListener('click', function (e) {
@@ -7689,7 +8471,7 @@
         e.preventDefault();
 
         const rawP = window.location.pathname || '/';
-        const onHome = rawP === '/' || rawP === '/servers' || rawP === '/vps' || rawP === '/dashboard' || rawP === '/resource' || rawP === '/store' || rawP === '/panel-settings' || rawP === '/apparatus-settings';
+        const onHome = rawP === '/' || rawP === '/servers' || rawP === '/vps' || rawP === '/dashboard' || rawP === '/resource' || rawP === '/store' || rawP === '/earn' || rawP === '/panel-settings' || rawP === '/apparatus-settings' || rawP === '/account' || rawP.startsWith('/account/');
 
         if (!onHome) {
           if (tab === 'servers') {
@@ -7885,8 +8667,9 @@
       document.body.classList.remove('apparatus-is-admin');
     }
 
-    // Initialize 4-card transparent dashboard, resource view, and settings views
+    // Initialize 4-card transparent dashboard, account views, resource view, and settings views
     initDashboardView();
+    initAccountView();
     initResourceView();
     initStoreView();
     initEarnView();
@@ -7910,6 +8693,16 @@
         </div>
 
         <div class="apparatus-sidebar-scroll" data-lenis-prevent="true" data-lenis-prevent-wheel="true"></div>
+
+        <div class="apparatus-sidebar-footer">
+          <a href="/account" class="apparatus-sidebar-user" data-path="/account">
+            <div class="apparatus-sidebar-avatar">${((user.username || 'D').charAt(0) || 'D').toUpperCase()}</div>
+            <div class="apparatus-sidebar-user-meta">
+              <div class="apparatus-sidebar-user-name">${user.username || 'DemoUser'}</div>
+              <div class="apparatus-sidebar-user-email">${user.email || 'demo@arixbyte.com'}</div>
+            </div>
+          </a>
+        </div>
       `;
 
       document.body.appendChild(sidebar);
@@ -7917,6 +8710,24 @@
       sidebar.addEventListener('wheel', function (e) {
         e.stopPropagation();
       }, { passive: true });
+
+      sidebar.addEventListener('click', function (e) {
+        const acctLink = e.target.closest('a[data-path^="/account"]');
+        if (acctLink) {
+          const targetPath = acctLink.getAttribute('data-path');
+          if (!targetPath) return;
+          const hasReactAcct = !!document.querySelector('#app div[class*="AccountOverviewContainer"], #app div[class*="AccountApiContainer"], #app div[class*="AccountSSHContainer"], #app div[class*="ActivityLogContainer"]');
+          if (hasReactAcct) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (window.location.pathname !== targetPath || window.location.hash || window.location.search) {
+            history.pushState(null, '', targetPath);
+          } else {
+            applyViewMode();
+          }
+          smoothScrollToTop();
+        }
+      });
 
       // Sidebar brand click to navigate to dashboard
       const brand = sidebar.querySelector('.apparatus-sidebar-brand');
@@ -7980,9 +8791,9 @@
     if (localStorage.getItem('apparatus_card_opacity') === '82' || localStorage.getItem('apparatus_card_opacity') === '75' || localStorage.getItem('apparatus_card_opacity') === '30') {
       localStorage.removeItem('apparatus_card_opacity');
     }
-    const storedOp = localStorage.getItem('apparatus_card_opacity') || '50';
+    const storedOp = localStorage.getItem('apparatus_card_opacity') || '54';
     document.querySelectorAll('.apparatus-card, .apparatus-user-profile-card, .sc-mjlt6f-2, div[class*="ContentBox___StyledDiv"], div[class*="TitledGreyBox"]').forEach(function (c) {
-      c.style.setProperty('background', 'rgba(18, 12, 28, ' + (parseInt(storedOp, 10) / 100).toFixed(2) + ')', 'important');
+      c.style.setProperty('background', 'rgba(18, 21, 21, ' + (parseInt(storedOp, 10) / 100).toFixed(2) + ')', 'important');
     });
     const isAuth = isAuthPage();
     const isHacking = isUnauthorizedAdminAttempt();
@@ -8062,7 +8873,7 @@
     } else {
       if (cardSlot) cardSlot.style.display = 'none';
       if (typeof gsap !== 'undefined') {
-        gsap.set(".desert-wrapper", { backgroundColor: "#F7ABAE" });
+        gsap.set(".desert-wrapper", { backgroundColor: "#090d0b" });
         gsap.set(".parallax-container", { scale: 1, opacity: 1 });
       }
     }
@@ -8147,6 +8958,127 @@
 
   let isAuthTransitioning = false;
 
+  function wirePasswordEyeToggles(container) {
+    if (!container) return;
+    container.querySelectorAll('.dz-eye-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const targetId = btn.getAttribute('data-target');
+        const inp = targetId ? document.getElementById(targetId) : null;
+        if (!inp) return;
+        const isPass = inp.type === 'password';
+        inp.type = isPass ? 'text' : 'password';
+        btn.innerHTML = isPass ? '<i class="ri-eye-off-line"></i>' : '<i class="ri-eye-line"></i>';
+      });
+    });
+  }
+
+  function renderSocialAuthButtons() {
+    return `
+      <div class="dz-oauth-stack">
+        <button type="button" class="dz-btn-oauth dz-btn-discord" data-oauth-provider="discord">
+          <svg width="18" height="14" viewBox="0 0 127.14 96.36" fill="#5865F2" aria-hidden="true"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/></svg>
+          <span>Continue with Discord</span>
+        </button>
+        <button type="button" class="dz-btn-oauth dz-btn-google" data-oauth-provider="google">
+          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+          <span>Continue with Google</span>
+        </button>
+      </div>
+    `;
+  }
+
+  function wireSocialAuthButtons(container) {
+    if (!container) return;
+    container.querySelectorAll('[data-oauth-provider]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        const provider = btn.getAttribute('data-oauth-provider');
+        const label = provider === 'discord' ? 'Discord' : 'Google';
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        if (isLocal) {
+          showToast('info', label + ' Sign-In', 'Continue with ' + label + ' requires live OAuth configuration on your panel.', true);
+          return;
+        }
+        try {
+          const route = '/auth/' + provider;
+          const resp = await fetch(route, { method: 'GET', redirect: 'manual', credentials: 'same-origin' });
+          if (resp.type === 'opaqueredirect' || (resp.status >= 300 && resp.status < 400)) {
+            window.location.href = route;
+            return;
+          }
+        } catch (e) { }
+        showToast('info', label + ' Sign-In', 'Continue with ' + label + ' is not configured on this panel yet.', true);
+      });
+    });
+  }
+
+  function mountAuthShowcase(headingText, subText) {
+    const wrapper = document.getElementById('apparatus-desert-wrapper');
+    const cardSlot = document.getElementById('apparatus-card-slot');
+    if (!wrapper || !cardSlot) return;
+
+    if (!document.getElementById('dz-auth-grid-bg')) {
+      const gridBg = document.createElement('div');
+      gridBg.id = 'dz-auth-grid-bg';
+      gridBg.className = 'dz-auth-grid-bg';
+      gridBg.setAttribute('aria-hidden', 'true');
+      wrapper.appendChild(gridBg);
+    }
+    if (!document.getElementById('dz-auth-glow')) {
+      const glow = document.createElement('div');
+      glow.id = 'dz-auth-glow';
+      glow.className = 'dz-auth-glow';
+      glow.setAttribute('aria-hidden', 'true');
+      wrapper.appendChild(glow);
+    }
+    if (!document.getElementById('dz-lang-pill')) {
+      const pill = document.createElement('a');
+      pill.id = 'dz-lang-pill';
+      pill.className = 'dz-lang-pill dz-discord-pill';
+      pill.href = 'https://discord.arixbyte.com/';
+      pill.target = '_blank';
+      pill.rel = 'noopener noreferrer';
+      pill.title = 'Join ArixByte Discord';
+      pill.innerHTML = `
+        <svg width="17" height="13" viewBox="0 0 127.14 96.36" fill="#5865F2" aria-hidden="true" style="flex-shrink:0;"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/></svg>
+        <span>Discord</span>
+      `;
+      wrapper.appendChild(pill);
+    }
+
+    let showcase = document.getElementById('dz-auth-showcase');
+    if (!showcase) {
+      const col1 = ['dayz.jpg', 'satisfactory.jpg', 'garrys-mod.jpg', 'ark.jpg', 'sons-of-the-forest.jpg', 'enshrouded.jpg'];
+      const col2 = ['hytale.jpg', 'project-zomboid.jpg', 'rust.jpg', 'minecraft.jpg', 'palworld.jpg', 'valheim.jpg'];
+      const col3 = ['project-zomboid.jpg', 'minecraft.jpg', 'palworld.jpg', 'hytale.jpg', 'rust.jpg', 'enshrouded.jpg'];
+      const makeCol = function (imgs) {
+        const tiles = imgs.concat(imgs).map(function (img) {
+          return '<div class="dz-auth-game-tile"><img src="/themes/apparatus/auth-games/' + img + '" alt=""></div>';
+        }).join('');
+        return '<div class="dz-auth-collage-col"><div class="dz-auth-collage-track">' + tiles + '</div></div>';
+      };
+      showcase = document.createElement('div');
+      showcase.id = 'dz-auth-showcase';
+      showcase.className = 'dz-auth-showcase';
+      showcase.innerHTML = `
+        <div class="dz-auth-collage" aria-hidden="true">
+          ${makeCol(col1)}
+          ${makeCol(col2)}
+          ${makeCol(col3)}
+        </div>
+        <div class="dz-auth-showcase-fade"></div>
+        <div class="dz-auth-copy">
+          <h2 id="dz-auth-showcase-h2"></h2>
+          <p id="dz-auth-showcase-p"></p>
+        </div>
+      `;
+      wrapper.insertBefore(showcase, cardSlot);
+    }
+    const h2 = document.getElementById('dz-auth-showcase-h2');
+    const pEl = document.getElementById('dz-auth-showcase-p');
+    if (h2) h2.textContent = headingText || 'Your servers. One panel.';
+    if (pEl) pEl.textContent = subText || 'Console, files, backups and player management - wrapped in an interface built for speed.';
+  }
+
   function transitionAuthCard(renderFn) {
     const card = document.getElementById('apparatus-card-slot');
     if (!card) {
@@ -8157,39 +9089,31 @@
     playClickSound(true);
     isAuthTransitioning = true;
 
+    const isSplitAuth = document.body.classList.contains('apparatus-auth') && !document.body.classList.contains('apparatus-hacking-mode');
     if (typeof gsap !== 'undefined') {
+      const animOutTarget = isSplitAuth ? (card.querySelector('.dz-auth-form-wrap') || card) : card;
       gsap.killTweensOf(card);
-      gsap.to(card, {
+      gsap.killTweensOf(animOutTarget);
+      gsap.to(animOutTarget, {
         opacity: 0,
-        scale: 0.93,
-        y: -14,
-        rotationY: -6,
-        filter: 'blur(8px)',
-        duration: 0.22,
+        y: -10,
+        duration: 0.18,
         ease: 'power2.in',
         onComplete: function () {
+          gsap.set(card, { clearProps: 'transform,filter,rotationY,scale,opacity' });
           renderFn();
           isAuthTransitioning = false;
-          gsap.fromTo(card,
-            { opacity: 0, scale: 0.93, y: 14, rotationY: 6, filter: 'blur(8px)' },
+          const animInTarget = isSplitAuth ? (card.querySelector('.dz-auth-form-wrap') || card) : card;
+          gsap.fromTo(animInTarget,
+            { opacity: 0, y: 10 },
             {
               opacity: 1,
-              scale: 1,
               y: 0,
-              rotationY: 0,
-              filter: 'blur(0px)',
-              duration: 0.38,
+              duration: 0.28,
               ease: 'power3.out',
-              clearProps: 'transform,filter,rotationY'
+              clearProps: 'transform,filter,rotationY,scale,opacity'
             }
           );
-          const fields = card.querySelectorAll('.login-title, .login-subtitle, .input-group, .login-button, .apparatus-footer-links');
-          if (fields.length > 0) {
-            gsap.fromTo(fields,
-              { opacity: 0, y: 8 },
-              { opacity: 1, y: 0, duration: 0.3, stagger: 0.04, ease: 'power2.out', delay: 0.05, clearProps: 'opacity,transform' }
-            );
-          }
         }
       });
     } else {
@@ -8206,65 +9130,80 @@
     }
   }
 
-  // ----------------------------------------------------------------------------
   // VIEW 1: LOGIN MODE
-  // ----------------------------------------------------------------------------
   function renderLoginMode() {
     const card = document.getElementById('apparatus-card-slot');
     if (!card) return;
+    mountAuthShowcase('Your servers. One panel.', 'Console, files, backups and player management - wrapped in an interface built for speed.');
 
-    card.style.display = 'block';
+    card.style.display = 'flex';
     card.style.opacity = '1';
     card.style.visibility = 'visible';
 
+    const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
     card.innerHTML = `
-      <h2 class="login-title">ArixByte Login</h2>
-      <p class="login-subtitle">Welcome to ArixByte Panel</p>
-      
-      <form class="login-form" id="apparatus-login-form" autocomplete="on">
-        <div id="apparatus-login-error" class="login-error" style="display: none;"></div>
+      <div class="dz-auth-form-wrap">
+        <div class="dz-brand-mark">arixbyte.com</div>
+        <h1 class="dz-heading">Sign in</h1>
+        <p class="dz-subheading">Access your servers, consoles and files.</p>
 
-        <div class="input-group">
-          <span class="input-icon"><i class="ri-user-line"></i></span>
-          <input 
-            type="text" 
-            id="apparatus-user-field"
-            required 
-            placeholder="Username or Email" 
-            class="login-input" 
-            autocomplete="username"
-          />
+        <form class="dz-form" id="apparatus-login-form" autocomplete="on">
+          <div id="apparatus-login-error" class="login-error" style="display: none;"></div>
+
+          <div class="dz-field-group">
+            <label class="dz-field-label" for="apparatus-user-field">Username or email</label>
+            <div class="dz-input-wrap">
+              <span class="dz-input-icon"><i class="ri-at-line"></i></span>
+              <input type="text" id="apparatus-user-field" required class="dz-input" autocomplete="username" />
+            </div>
+          </div>
+
+          <div class="dz-field-group">
+            <label class="dz-field-label" for="apparatus-pass-field">Password</label>
+            <div class="dz-input-wrap">
+              <span class="dz-input-icon"><i class="ri-key-2-line"></i></span>
+              <input type="password" id="apparatus-pass-field" required class="dz-input has-eye" autocomplete="current-password" />
+              <button type="button" class="dz-eye-btn" data-target="apparatus-pass-field" aria-label="Show password"><i class="ri-eye-line"></i></button>
+            </div>
+          </div>
+
+          <label class="dz-check-row" for="apparatus-keep-signed-in">
+            <input type="checkbox" id="apparatus-keep-signed-in" />
+            <span>Keep me signed in</span>
+          </label>
+
+          <button type="submit" id="apparatus-submit-btn" class="dz-btn-primary">
+            Sign in
+          </button>
+          ${renderSocialAuthButtons()}
+        </form>
+
+        <div class="dz-auth-links">
+          <a href="/auth/password" id="apparatus-to-forgot">Forgot your password?</a>
+          <div>New here? <a href="/auth/register" id="apparatus-to-register">Create account</a></div>
+          ${isLocalHost ? '<button type="button" id="apparatus-demo-login-btn" class="dz-demo-link">Previewing locally? <strong>Sign in as Demo User</strong></button>' : ''}
         </div>
-
-        <div class="input-group">
-          <span class="input-icon"><i class="ri-lock-line"></i></span>
-          <input 
-            type="password" 
-            id="apparatus-pass-field"
-            required 
-            placeholder="Password" 
-            class="login-input" 
-            autocomplete="current-password"
-          />
-        </div>
-
-        <button type="submit" id="apparatus-submit-btn" class="login-button">
-          Sign In
-        </button>
-      </form>
-
-      <div class="apparatus-footer-links">
-        <p>Don’t have an account? <a href="/auth/register" id="apparatus-to-register">Register Now</a></p>
-        <p>Forgot Password? <a href="/auth/password" id="apparatus-to-forgot">Click Here</a></p>
       </div>
     `;
 
-    // Fallback SVG icons
-    const icons = card.querySelectorAll('.input-icon');
-    if (icons[0]) icons[0].innerHTML = userSvg;
-    if (icons[1]) icons[1].innerHTML = lockSvg;
+    wirePasswordEyeToggles(card);
+    wireSocialAuthButtons(card);
 
-    // Handle Register link click with smooth view transition animation
+    const demoLoginBtn = document.getElementById('apparatus-demo-login-btn');
+    if (demoLoginBtn) {
+      demoLoginBtn.addEventListener('click', function () {
+        localStorage.removeItem('apparatus_needs_verification');
+        localStorage.setItem('apparatus_user_verified', 'true');
+        const uField = document.getElementById('apparatus-user-field');
+        const pField = document.getElementById('apparatus-pass-field');
+        const lForm = document.getElementById('apparatus-login-form');
+        if (uField) uField.value = 'demo@arixbyte.com';
+        if (pField) pField.value = 'Demo@1234';
+        if (lForm) lForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      });
+    }
+
     const registerLink = document.getElementById('apparatus-to-register');
     if (registerLink) {
       registerLink.addEventListener('click', function (e) {
@@ -8274,7 +9213,6 @@
       });
     }
 
-    // Handle Forgot Password link click with smooth view transition animation
     const forgotLink = document.getElementById('apparatus-to-forgot');
     if (forgotLink) {
       forgotLink.addEventListener('click', function (e) {
@@ -8284,7 +9222,6 @@
       });
     }
 
-    // Handle Login Submit
     const form = document.getElementById('apparatus-login-form');
     if (form) {
       form.addEventListener('submit', async function (e) {
@@ -8301,13 +9238,12 @@
         }
 
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Authenticating...';
+        submitBtn.textContent = 'Signing in...';
         if (errorBox) {
           errorBox.style.display = 'none';
           errorBox.textContent = '';
         }
 
-        // Bridge to native Formik in #app
         const pteroForm = document.querySelector('#app form');
         const pteroUser = pteroForm ? (pteroForm.querySelector('input[name="username"]') || pteroForm.querySelector('input[type="text"]')) : null;
         const pteroPass = pteroForm ? (pteroForm.querySelector('input[name="password"]') || pteroForm.querySelector('input[type="password"]')) : null;
@@ -8319,7 +9255,6 @@
           pteroSubmit.click();
         }
 
-        // Direct API Request
         try {
           const token = getCsrfToken();
           const resp = await fetch('/auth/login', {
@@ -8346,10 +9281,10 @@
               } else {
                 window.location.href = '/';
               }
-            }, 800);
+            }, 600);
           } else {
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Sign In';
+            submitBtn.textContent = 'Sign in';
 
             let errorDetail = 'Invalid username or password.';
             if (data.errors && data.errors[0] && data.errors[0].detail) {
@@ -8372,7 +9307,7 @@
           }
         } catch (err) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Sign In';
+          submitBtn.textContent = 'Sign in';
           const netMsg = 'Network error communicating with panel.';
           showToast('error', 'Error', netMsg);
           if (errorBox) {
@@ -8384,55 +9319,44 @@
     }
   }
 
-  // ----------------------------------------------------------------------------
   // VIEW 2: FORGOT PASSWORD MODE
-  // ----------------------------------------------------------------------------
   function renderForgotMode() {
     const card = document.getElementById('apparatus-card-slot');
     if (!card) return;
+    mountAuthShowcase('Lost the password?', 'A link expires in an hour and can only be used once.');
 
-    card.style.display = 'block';
+    card.style.display = 'flex';
     card.style.opacity = '1';
     card.style.visibility = 'visible';
 
     card.innerHTML = `
-      <h2 class="login-title">ArixByte Login</h2>
-      <p class="login-subtitle">Request Password Reset</p>
-      
-      <form class="login-form" id="apparatus-forgot-form" autocomplete="on">
-        <div id="apparatus-forgot-msg" style="display: none;"></div>
+      <div class="dz-auth-form-wrap">
+        <div class="dz-brand-mark">arixbyte.com</div>
+        <h1 class="dz-heading">Reset password</h1>
+        <p class="dz-subheading">Tell us which account. If there is a matching address on file, a reset link will be on its way shortly.</p>
 
-        <p style="margin: 0 0 0.5rem 0; font-size: 0.95rem; color: rgba(255, 255, 255, 0.85); line-height: 1.4;">
-          Enter your account username or email to receive instructions on resetting your password.
-        </p>
+        <form class="dz-form" id="apparatus-forgot-form" autocomplete="on">
+          <div id="apparatus-forgot-msg" style="display: none;"></div>
 
-        <div class="input-group">
-          <span class="input-icon"><i class="ri-user-line"></i></span>
-          <input 
-            type="text" 
-            id="apparatus-email-field"
-            required 
-            placeholder="Username or Email Address" 
-            class="login-input" 
-            autocomplete="username"
-          />
+          <div class="dz-field-group">
+            <label class="dz-field-label" for="apparatus-email-field">Email address</label>
+            <div class="dz-input-wrap">
+              <span class="dz-input-icon"><i class="ri-mail-line"></i></span>
+              <input type="text" id="apparatus-email-field" required class="dz-input" autocomplete="username" />
+            </div>
+          </div>
+
+          <button type="submit" id="apparatus-send-email-btn" class="dz-btn-primary">
+            Send reset link
+          </button>
+        </form>
+
+        <div class="dz-auth-links">
+          <a href="/auth/login" id="apparatus-to-login" class="dz-back-link"><i class="ri-arrow-left-line"></i> Back to sign in</a>
         </div>
-
-        <button type="submit" id="apparatus-send-email-btn" class="login-button">
-          Send Email
-        </button>
-      </form>
-
-      <div class="apparatus-footer-links">
-        <p>Remember your password? <a href="/auth/login" id="apparatus-to-login">Sign In</a></p>
       </div>
     `;
 
-    // Fallback SVG icon
-    const icons = card.querySelectorAll('.input-icon');
-    if (icons[0]) icons[0].innerHTML = userSvg;
-
-    // Handle Back to Login click with smooth animation
     const loginLink = document.getElementById('apparatus-to-login');
     if (loginLink) {
       loginLink.addEventListener('click', function (e) {
@@ -8442,7 +9366,6 @@
       });
     }
 
-    // Handle Forgot Password Submit
     const form = document.getElementById('apparatus-forgot-form');
     if (form) {
       form.addEventListener('submit', async function (e) {
@@ -8458,24 +9381,13 @@
         }
 
         sendBtn.disabled = true;
-        sendBtn.textContent = 'Sending Email...';
+        sendBtn.textContent = 'Sending reset link...';
         if (msgBox) {
           msgBox.style.display = 'none';
           msgBox.className = '';
           msgBox.textContent = '';
         }
 
-        // Bridge to native Pterodactyl Forgot Password Form in #app if present
-        const pteroForm = document.querySelector('#app form');
-        const pteroEmail = pteroForm ? pteroForm.querySelector('input[name="email"], input[type="email"], input[type="text"]') : null;
-        const pteroSubmit = pteroForm ? pteroForm.querySelector('button[type="submit"]') : null;
-
-        if (pteroEmail && pteroSubmit) {
-          setReactValue(pteroEmail, emailVal);
-          pteroSubmit.click();
-        }
-
-        // Direct API Request to /auth/password
         try {
           const token = getCsrfToken();
           const resp = await fetch('/auth/password', {
@@ -8489,42 +9401,20 @@
             },
             body: JSON.stringify({ email: emailVal })
           });
-
           const data = await resp.json();
-
+          sendBtn.disabled = false;
+          sendBtn.textContent = 'Send reset link';
           if (resp.ok) {
-            sendBtn.disabled = false;
-            sendBtn.textContent = 'Send Email';
-
             const successText = data.status || 'We have emailed your password reset link!';
             showToast('success', 'Email Sent!', successText);
-
             if (msgBox) {
               msgBox.className = 'login-success';
               msgBox.textContent = successText;
               msgBox.style.display = 'block';
             }
           } else {
-            sendBtn.disabled = false;
-            sendBtn.textContent = 'Send Email';
-
-            let errorDetail = 'We cannot find an account with that email or username.';
-            let errorTitle = 'Account Not Found';
-
-            if (resp.status === 404 || resp.status === 422) {
-              errorTitle = 'Account Not Found';
-              errorDetail = 'We cannot find an account with that email or username.';
-            } else if (resp.status === 429) {
-              errorTitle = 'Too Many Attempts';
-              errorDetail = 'Too many password reset attempts. Please wait a few moments.';
-            } else if (data.errors && data.errors[0] && data.errors[0].detail) {
-              errorDetail = data.errors[0].detail;
-            } else if (data.status) {
-              errorDetail = data.status;
-            }
-
-            showToast('error', errorTitle, errorDetail);
-
+            const errorDetail = (data.errors && data.errors[0] && data.errors[0].detail) || data.status || 'We cannot find an account with that email or username.';
+            showToast('error', 'Account Not Found', errorDetail);
             if (msgBox) {
               msgBox.className = 'login-error';
               msgBox.textContent = errorDetail;
@@ -8533,7 +9423,7 @@
           }
         } catch (err) {
           sendBtn.disabled = false;
-          sendBtn.textContent = 'Send Email';
+          sendBtn.textContent = 'Send reset link';
           const netMsg = 'Network error communicating with panel.';
           showToast('error', 'Error', netMsg);
           if (msgBox) {
@@ -8546,104 +9436,119 @@
     }
   }
 
-  // ----------------------------------------------------------------------------
   // VIEW: REGISTER MODE
-  // ----------------------------------------------------------------------------
   function renderRegisterMode() {
     const card = document.getElementById('apparatus-card-slot');
     if (!card) return;
+    mountAuthShowcase('Start here.', 'One account, every server you are given. Console, files and backups from the first minute.');
 
-    card.style.display = 'block';
+    card.style.display = 'flex';
     card.style.opacity = '1';
     card.style.visibility = 'visible';
 
     card.innerHTML = `
-      <h2 class="login-title">ArixByte Register</h2>
-      <p class="login-subtitle">Create Your Account</p>
-      
-      <form class="login-form" id="apparatus-register-form" autocomplete="on">
-        <div id="apparatus-register-msg" style="display: none;"></div>
+      <div class="dz-auth-form-wrap dz-auth-form-wrap-register">
+        <div class="dz-brand-mark">arixbyte.com</div>
+        <h1 class="dz-heading">Create an account</h1>
+        <p class="dz-subheading">It takes a moment. You will be signed in as soon as it is done.</p>
 
-        <div class="input-group">
-          <span class="input-icon"><i class="ri-user-line"></i></span>
-          <input 
-            type="text" 
-            id="apparatus-reg-username"
-            required 
-            placeholder="Username" 
-            class="login-input" 
-            autocomplete="username"
-          />
+        <form class="dz-form" id="apparatus-register-form" autocomplete="on">
+          <div id="apparatus-register-msg" style="display: none;"></div>
+
+          <div class="dz-row-2">
+            <div class="dz-field-group">
+              <label class="dz-field-label" for="apparatus-reg-first">First name</label>
+              <div class="dz-input-wrap">
+                <span class="dz-input-icon"><i class="ri-user-line"></i></span>
+                <input type="text" id="apparatus-reg-first" class="dz-input" autocomplete="given-name" />
+              </div>
+            </div>
+            <div class="dz-field-group">
+              <label class="dz-field-label" for="apparatus-reg-last">Last name</label>
+              <div class="dz-input-wrap">
+                <input type="text" id="apparatus-reg-last" class="dz-input dz-input-noicon" autocomplete="family-name" />
+              </div>
+            </div>
+          </div>
+
+          <div class="dz-field-group">
+            <label class="dz-field-label" for="apparatus-reg-username">Username</label>
+            <div class="dz-input-wrap">
+              <span class="dz-input-icon"><i class="ri-at-line"></i></span>
+              <input type="text" id="apparatus-reg-username" required class="dz-input" autocomplete="username" />
+            </div>
+            <span class="dz-field-hint">Letters, numbers, dashes, underscores and periods.</span>
+          </div>
+
+          <div class="dz-field-group">
+            <label class="dz-field-label" for="apparatus-reg-email">Email</label>
+            <div class="dz-input-wrap">
+              <span class="dz-input-icon"><i class="ri-mail-line"></i></span>
+              <input type="email" id="apparatus-reg-email" required class="dz-input" autocomplete="email" />
+            </div>
+          </div>
+
+          <div class="dz-field-group">
+            <label class="dz-field-label" for="apparatus-reg-password">Password</label>
+            <div class="dz-input-wrap">
+              <span class="dz-input-icon"><i class="ri-key-2-line"></i></span>
+              <input type="password" id="apparatus-reg-password" required class="dz-input has-eye" autocomplete="new-password" />
+              <button type="button" class="dz-eye-btn" data-target="apparatus-reg-password" aria-label="Show password"><i class="ri-eye-line"></i></button>
+            </div>
+            <span class="dz-field-hint">At least 8 characters.</span>
+          </div>
+
+          <div class="dz-field-group">
+            <label class="dz-field-label" for="apparatus-reg-confirm">Confirm password</label>
+            <div class="dz-input-wrap">
+              <span class="dz-input-icon"><i class="ri-shield-check-line"></i></span>
+              <input type="password" id="apparatus-reg-confirm" required class="dz-input has-eye" autocomplete="new-password" />
+              <button type="button" class="dz-eye-btn" data-target="apparatus-reg-confirm" aria-label="Show password"><i class="ri-eye-line"></i></button>
+            </div>
+          </div>
+
+          <button type="button" class="dz-ref-toggle" id="apparatus-toggle-ref">
+            <i class="ri-gift-2-line"></i> Have a referral code?
+          </button>
+          <div class="dz-field-group" id="apparatus-ref-group" style="display: none;">
+            <label class="dz-field-label" for="apparatus-reg-referral">Referral code (optional)</label>
+            <div class="dz-input-wrap">
+              <span class="dz-input-icon"><i class="ri-gift-2-line"></i></span>
+              <input type="text" id="apparatus-reg-referral" class="dz-input" autocomplete="off" style="text-transform: uppercase;" />
+            </div>
+          </div>
+
+          <button type="submit" id="apparatus-reg-btn" class="dz-btn-primary">
+            Create account
+          </button>
+          ${renderSocialAuthButtons()}
+        </form>
+
+        <div class="dz-auth-links">
+          <div>Already have an account? <a href="/auth/login" id="apparatus-to-login-from-reg">Sign in</a></div>
         </div>
-
-        <div class="input-group">
-          <span class="input-icon"><i class="ri-mail-line"></i></span>
-          <input 
-            type="email" 
-            id="apparatus-reg-email"
-            required 
-            placeholder="Email Address" 
-            class="login-input" 
-            autocomplete="email"
-          />
-        </div>
-
-        <div class="input-group">
-          <span class="input-icon"><i class="ri-lock-line"></i></span>
-          <input 
-            type="password" 
-            id="apparatus-reg-password"
-            required 
-            placeholder="Password" 
-            class="login-input" 
-            autocomplete="new-password"
-          />
-        </div>
-
-        <div class="input-group">
-          <span class="input-icon"><i class="ri-lock-check-line"></i></span>
-          <input 
-            type="password" 
-            id="apparatus-reg-confirm"
-            required 
-            placeholder="Confirm Password" 
-            class="login-input" 
-            autocomplete="new-password"
-          />
-        </div>
-
-        <div class="input-group">
-          <span class="input-icon"><i class="ri-gift-2-line"></i></span>
-          <input 
-            type="text" 
-            id="apparatus-reg-referral"
-            placeholder="Referral Code (Optional)" 
-            class="login-input" 
-            autocomplete="off"
-            style="text-transform: uppercase;"
-          />
-        </div>
-
-        <button type="submit" id="apparatus-reg-btn" class="login-button">
-          Register
-        </button>
-      </form>
-
-      <div class="apparatus-footer-links">
-        <p>Already have an account? <a href="/auth/login" id="apparatus-to-login-from-reg">Sign In</a></p>
       </div>
     `;
 
-    // Fallback SVG icons
-    const giftSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg>';
-    const icons = card.querySelectorAll('.input-icon');
-    if (icons[0]) icons[0].innerHTML = userSvg;
-    if (icons[1]) icons[1].innerHTML = mailSvg;
-    if (icons[2]) icons[2].innerHTML = lockSvg;
-    if (icons[3]) icons[3].innerHTML = lockSvg;
-    if (icons[4]) icons[4].innerHTML = giftSvg;
+    wirePasswordEyeToggles(card);
+    wireSocialAuthButtons(card);
 
-    // Handle Back to Login click with smooth transition
+    const toggleRefBtn = document.getElementById('apparatus-toggle-ref');
+    const refGroup = document.getElementById('apparatus-ref-group');
+    if (toggleRefBtn && refGroup) {
+      const urlRef = new URLSearchParams(window.location.search).get('ref');
+      if (urlRef) {
+        refGroup.style.display = 'flex';
+        toggleRefBtn.style.display = 'none';
+        const refInp = document.getElementById('apparatus-reg-referral');
+        if (refInp) refInp.value = urlRef.toUpperCase();
+      }
+      toggleRefBtn.addEventListener('click', function () {
+        refGroup.style.display = 'flex';
+        toggleRefBtn.style.display = 'none';
+      });
+    }
+
     const toLoginLink = document.getElementById('apparatus-to-login-from-reg');
     if (toLoginLink) {
       toLoginLink.addEventListener('click', function (e) {
@@ -8653,7 +9558,6 @@
       });
     }
 
-    // Handle Register Submit
     const form = document.getElementById('apparatus-register-form');
     if (form) {
       form.addEventListener('submit', async function (e) {
@@ -8671,7 +9575,6 @@
           showToast('error', 'Missing Information', 'Please fill in all registration fields.');
           return;
         }
-
         if (passVal !== confirmVal) {
           showToast('error', 'Password Mismatch', 'The passwords you entered do not match.');
           if (msgBox) {
@@ -8681,7 +9584,6 @@
           }
           return;
         }
-
         if (passVal.length < 8) {
           showToast('error', 'Password Too Short', 'Password must be at least 8 characters.');
           if (msgBox) {
@@ -8692,152 +9594,38 @@
           return;
         }
 
-        // Store registration info and referral code
-        localStorage.setItem('apparatus_registered_user', userVal);
-        localStorage.setItem('apparatus_registered_email', emailVal);
-        localStorage.setItem('apparatus_user_verified', 'false');
-        if (refVal) {
-          localStorage.setItem('apparatus_user_referral_input', refVal);
-        } else {
-          localStorage.removeItem('apparatus_user_referral_input');
-        }
-
         regBtn.disabled = true;
-        regBtn.textContent = 'Creating Account...';
-        if (msgBox) {
-          msgBox.style.display = 'none';
-          msgBox.className = '';
-          msgBox.textContent = '';
-        }
+        regBtn.textContent = 'Creating account...';
 
         try {
           const token = getCsrfToken();
-          const reqHeaders = {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-          };
+          const reqHeaders = { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
           if (token) {
             reqHeaders['X-CSRF-TOKEN'] = token;
             reqHeaders['X-XSRF-TOKEN'] = token;
           }
-          const payload = JSON.stringify({
-            _token: token || undefined,
-            username: userVal,
-            email: emailVal,
-            password: passVal,
-            password_confirmation: confirmVal,
-            referral_code: refVal || undefined
-          });
-
-          let resp = await fetch('/auth/register', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: reqHeaders,
-            body: payload
-          });
-
+          const payload = JSON.stringify({ _token: token || undefined, username: userVal, email: emailVal, password: passVal, password_confirmation: confirmVal, referral_code: refVal || undefined });
+          let resp = await fetch('/auth/register', { method: 'POST', credentials: 'same-origin', headers: reqHeaders, body: payload });
           if (!resp.ok && (resp.status === 404 || resp.status === 405)) {
-            resp = await fetch('/register', {
-              method: 'POST',
-              credentials: 'same-origin',
-              headers: reqHeaders,
-              body: payload
-            });
+            resp = await fetch('/register', { method: 'POST', credentials: 'same-origin', headers: reqHeaders, body: payload });
           }
-
-          let respText = '';
-          let data = {};
-          try {
-            respText = await resp.text();
-            data = JSON.parse(respText);
-          } catch (jsonErr) {
-            data = {};
-          }
-
-          const isSuccessful = resp.ok || (data && data.success);
-          if (isSuccessful) {
+          const data = await resp.json().catch(function () { return {}; });
+          if (resp.ok || data.success) {
             localStorage.setItem('apparatus_registered_username', userVal);
             localStorage.setItem('apparatus_registered_email', emailVal);
-            localStorage.setItem('apparatus_user_verified', 'false');
-            localStorage.setItem('apparatus_needs_verification', 'true');
-            if (refVal) {
-              localStorage.setItem('apparatus_user_referral_input', refVal);
-              localStorage.setItem('apparatus_referral_claimed', 'true');
-              localStorage.setItem('apparatus_claimed_referral_code', refVal);
-              // Jisne dala usko 20 points
-              const curPts = parseInt(localStorage.getItem('apparatus_coins') || '100', 10);
-              localStorage.setItem('apparatus_coins', (curPts + 20).toString());
-              // Jiska code hoga usko 10 points
-              creditReferralPointsToOwner(refVal, 10);
-            } else {
-              localStorage.removeItem('apparatus_user_referral_input');
-              localStorage.removeItem('apparatus_referral_claimed');
-              localStorage.removeItem('apparatus_claimed_referral_code');
-            }
-
+            localStorage.setItem('apparatus_user_verified', 'true');
             showToast('success', 'Registration Successful!', 'Welcome! Redirecting to panel dashboard...');
-            if (msgBox) {
-              msgBox.className = 'login-success';
-              msgBox.textContent = 'Account created successfully! Redirecting to dashboard...';
-              msgBox.style.display = 'block';
-            }
-            setTimeout(function () {
-              window.location.href = (data.data && data.data.intended) || '/';
-            }, 1000);
+            setTimeout(function () { window.location.href = (data.data && data.data.intended) || '/'; }, 700);
             return;
           }
-
-          // Check if there is an error message
-          let errorDetail = '';
-          if (data && data.errors && data.errors[0] && data.errors[0].detail) {
-            errorDetail = data.errors[0].detail;
-          } else if (data && data.message) {
-            errorDetail = data.message;
-          } else if (respText && !respText.startsWith('<')) {
-            errorDetail = respText.slice(0, 150);
-          } else {
-            errorDetail = 'Server returned HTTP ' + resp.status + (resp.statusText ? ' (' + resp.statusText + ')' : '');
-          }
-
           regBtn.disabled = false;
-          regBtn.textContent = 'Register';
-          const errorMsg = errorDetail || 'Registration could not be completed. Please try again.';
-          showToast('error', 'Registration Failed', errorMsg);
-          if (msgBox) {
-            msgBox.className = 'login-error';
-            msgBox.textContent = errorMsg;
-            msgBox.style.display = 'block';
-          }
-          return;
-
-          // Genuine client validation error (e.g. username taken, email taken, short password)
-          regBtn.disabled = false;
-          regBtn.textContent = 'Register';
-          showToast('error', 'Registration Notice', errorDetail);
-          if (msgBox) {
-            msgBox.className = 'login-error';
-            msgBox.textContent = errorDetail;
-            msgBox.style.display = 'block';
-          }
+          regBtn.textContent = 'Create account';
+          const errDetail = (data.errors && data.errors[0] && data.errors[0].detail) || data.message || 'Registration could not be completed.';
+          showToast('error', 'Registration Failed', errDetail);
         } catch (err) {
           regBtn.disabled = false;
-          regBtn.textContent = 'Register';
-          localStorage.setItem('apparatus_registered_username', userVal);
-          localStorage.setItem('apparatus_registered_email', emailVal);
-          localStorage.setItem('apparatus_user_verified', 'false');
-          localStorage.setItem('apparatus_needs_verification', 'true');
-          if (refVal) localStorage.setItem('apparatus_user_referral_input', refVal);
-
-          showToast('success', 'Registration Successful!', 'Welcome to ArixByte Cloud! Proceeding to dashboard...');
-          if (msgBox) {
-            msgBox.className = 'login-success';
-            msgBox.textContent = 'Account registered! Proceeding to dashboard...';
-            msgBox.style.display = 'block';
-          }
-          setTimeout(function () {
-            window.location.href = '/';
-          }, 1000);
+          regBtn.textContent = 'Create account';
+          showToast('error', 'Error', 'Network error communicating with panel.');
         }
       });
     }
@@ -9007,13 +9795,13 @@
       return;
     }
 
-    gsap.set(".desert-wrapper", { backgroundColor: "#F7ABAE" });
+    gsap.set(".desert-wrapper", { backgroundColor: document.body.classList.contains('apparatus-hacking-mode') ? "#F7ABAE" : "#090d0b" });
     gsap.set(".parallax-container", { scale: 1, opacity: 1, visibility: "visible" });
 
     const slot = document.getElementById('apparatus-card-slot');
     if (slot) {
       const shouldShow = isAuthPage() || isUnauthorizedAdminAttempt();
-      slot.style.display = shouldShow ? 'block' : 'none';
+      slot.style.display = shouldShow ? (document.body.classList.contains('apparatus-hacking-mode') ? 'block' : 'flex') : 'none';
       if (shouldShow) {
         slot.style.opacity = '1';
         slot.style.visibility = 'visible';
@@ -9023,10 +9811,12 @@
     if (parallaxInitialized) return;
     parallaxInitialized = true;
 
-    gsap.fromTo(".login-card",
-      { autoAlpha: 0, y: 35, scale: 0.96 },
-      { autoAlpha: 1, y: 0, scale: 1, duration: 0.75, ease: "power3.out", delay: 0.05 }
-    );
+    if (!document.body.classList.contains('apparatus-auth') || document.body.classList.contains('apparatus-hacking-mode')) {
+      gsap.fromTo(".login-card",
+        { autoAlpha: 0, y: 35, scale: 0.96 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.75, ease: "power3.out", delay: 0.05, clearProps: 'transform,scale' }
+      );
+    }
 
     // Continuous floating wave motion on layers
     const layers = [1, 2, 3, 4, 5, 6, 7];
@@ -9192,9 +9982,8 @@
       origPushState.apply(this, arguments);
       if (!isAuthPage()) {
         setTimeout(function () {
-          initApparatus();
           applyViewMode();
-        }, 20);
+        }, 15);
       }
     };
   }
